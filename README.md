@@ -6,13 +6,16 @@ ClariClue turns dense notices into readable, evidence-backed checklists. The nam
 
 ## MVP features
 
-- Paste an unstructured notice.
+- Paste unstructured notices, forwarded messages, or OCR text with broken formatting.
+- Dictate a notice with browser voice-to-text, then review and correct the transcript before analysis.
 - Choose Student / ScholarBridge or General mode.
 - Ask Gemini for a structured summary, deadline, audience, checklist, and evidence quotes.
 - Check every factual quote against the exact notice text on the server. Unsupported or missing quotes are marked for review.
 - Compare student-provided study details with supported scholarship criteria; missing details are called out and no eligibility guarantee is made.
 - Show a deadline countdown and download a calendar reminder only when the date has a matching source quote.
 - Explain in English or Hindi while keeping the original evidence quote visible.
+
+Voice transcription uses the browser's Web Speech API when supported. The app receives the transcript as text; browser speech recognition may use the browser's speech service. Users should check the transcript against the original before relying on extracted details.
 - Review and confirm the checklist before marking it ready.
 - Try the included fictional scholarship notice in demo mode without an API key.
 

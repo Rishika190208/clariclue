@@ -6,8 +6,70 @@ const errorBox = document.getElementById('errorBox');
 const results = document.getElementById('results');
 const toast = document.getElementById('toast');
 const studentProfile = document.getElementById('studentProfile');
+const voiceBtn = document.getElementById('voiceBtn');
+const voiceStatus = document.getElementById('voiceStatus');
 let mode = 'student';
 let toastTimer;
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let voiceBaseText = '';
+
+if (!SpeechRecognition) {
+  voiceBtn.disabled = true;
+  voiceStatus.textContent = 'Voice input is not supported in this browser. Paste or type the notice instead.';
+} else {
+  recognition = new SpeechRecognition();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  voiceBtn.addEventListener('click', () => {
+    if (voiceBtn.dataset.listening === 'true') {
+      recognition.stop();
+      return;
+    }
+    voiceBaseText = input.value.trim();
+    recognition.lang = document.getElementById('voiceLanguage').value;
+    try {
+      recognition.start();
+    } catch (error) {
+      voiceStatus.textContent = 'Voice input could not start. Try again or paste the notice.';
+    }
+  });
+  recognition.onstart = () => {
+    voiceBtn.dataset.listening = 'true';
+    voiceBtn.textContent = '■ Stop voice input';
+    voiceStatus.textContent = 'Listening. Speak the notice, then stop to review the transcript.';
+  };
+  recognition.onresult = event => {
+    const finalParts = [];
+    const interimParts = [];
+    for (let i = 0; i < event.results.length; i += 1) {
+      const part = event.results[i][0].transcript.trim();
+      if (event.results[i].isFinal) finalParts.push(part);
+      else interimParts.push(part);
+    }
+    const finalText = finalParts.join(' ');
+    input.value = [voiceBaseText, finalText].filter(Boolean).join('\n');
+    input.dispatchEvent(new Event('input'));
+    voiceStatus.textContent = interimParts.length
+      ? 'Listening: ' + interimParts.join(' ')
+      : 'Transcript captured. Stop and review it against the original notice.';
+  };
+  recognition.onerror = event => {
+    const messages = {
+      'not-allowed': 'Microphone access was blocked. Allow it in browser settings or paste the notice.',
+      'no-speech': 'No speech was detected. Try again or paste the notice.',
+      'network': 'The browser speech service is unavailable. Paste the notice instead.'
+    };
+    voiceStatus.textContent = messages[event.error] || 'Voice input stopped. Review any captured transcript.';
+  };
+  recognition.onend = () => {
+    voiceBtn.dataset.listening = 'false';
+    voiceBtn.textContent = '🎙 Start voice input';
+    if (input.value.trim()) voiceStatus.textContent = 'Voice transcription ended. Review it against the original notice before analysis.';
+  };
+}
 
 document.querySelectorAll('.mode-card').forEach(card => {
   card.addEventListener('click', () => {
@@ -48,7 +110,7 @@ async function analyzeNotice() {
   errorBox.hidden = true;
   results.hidden = true;
   if (input.value.trim().length < 40) {
-    errorBox.textContent = 'Paste the full notice first so ClariClue can check its details in context.';
+    errorBox.textContent = 'Add more notice text so ClariClue can check details in context.';
     errorBox.hidden = false;
     input.focus();
     return;

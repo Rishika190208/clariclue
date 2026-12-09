@@ -39,7 +39,7 @@
 
       <section class="workspace" aria-label="Notice analyzer">
         <div class="workspace-header">
-          <div><div class="section-kicker">YOUR NOTICE, MADE CLEAR</div><h2>Start with what you have</h2><p>Paste a notice, forwarded message, or announcement below.</p></div>
+          <div><div class="section-kicker">YOUR NOTICE, MADE CLEAR</div><h2>Start with what you have</h2><p>Paste messy text or dictate a notice, forwarded message, or announcement.</p></div>
           <button id="sampleBtn" class="sample-button"><span class="spark">✦</span> Try a sample</button>
         </div>
         <div class="mode-picker" role="group" aria-label="Choose how ClariClue should organize the notice">
@@ -59,12 +59,20 @@
             <label>Annual family income (₹)<input id="profileIncome" type="number" min="0" step="1000" placeholder="e.g. 250000"></label>
           </div>
         </div>
-        <label class="input-label" for="noticeInput"><span>Paste your notice</span><span class="input-hint">Gemini mode sends text to Google; ClariClue does not store it</span></label>
+        <label class="input-label" for="noticeInput"><span>Notice text</span><span class="input-hint">Messy forwards, broken formatting, and OCR text are okay</span></label>
+        <div class="voice-tools">
+          <button type="button" id="voiceBtn" class="voice-button" aria-describedby="voiceHelp"><span aria-hidden="true">🎙</span> Start voice input</button>
+          <label class="voice-language" for="voiceLanguage">Speech language
+            <select id="voiceLanguage"><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select>
+          </label>
+          <span id="voiceStatus" class="voice-status" role="status" aria-live="polite">Voice input is optional.</span>
+        </div>
+        <p id="voiceHelp" class="voice-help">Your browser transcribes speech. Review the transcript below before sending its text to Gemini.</p>
         <div class="input-wrap">
-          <textarea id="noticeInput" maxlength="12000" placeholder="Paste the full notice here — even if it’s long or hard to understand…" aria-describedby="inputHelp"></textarea>
+          <textarea id="noticeInput" maxlength="12000" placeholder="Paste a forwarded message, OCR text, or a long notice — messy formatting is okay…" aria-describedby="inputHelp voiceHelp"></textarea>
           <div class="input-footer"><span id="inputHelp">Include the whole notice so we can check dates and requirements in context.</span><span id="charCount">0 / 12,000</span></div>
         </div>
-        <div class="form-actions"><label class="language-picker" for="outputLanguage">Explain in <select id="outputLanguage"><option>English</option><option>Hindi</option></select></label><span class="privacy-note"><span class="lock-icon">▣</span> No account. Not stored by ClariClue.</span><button id="analyzeBtn" class="primary-button"><span>Make it clear</span><span class="button-arrow">→</span></button></div>
+        <div class="form-actions"><label class="language-picker" for="outputLanguage">Explain in <select id="outputLanguage"><option>English</option><option>Hindi</option></select></label><span class="privacy-note"><span class="lock-icon">▣</span> Notice text is sent to Gemini for analysis and not saved by ClariClue.</span><button id="analyzeBtn" class="primary-button"><span>Make it clear</span><span class="button-arrow">→</span></button></div>
         <div id="errorBox" class="error-box" role="alert" hidden></div>
       </section>
 
