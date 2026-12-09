@@ -97,7 +97,7 @@ def call_gemini(source: str, mode: str, language: str) -> dict:
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     audience = "a student reviewing scholarships, fee waivers, or education opportunities" if mode == "student" else "a member of the public reviewing a public-service notice"
     prompt = (
-        f"You are JanSathi, an evidence-first notice explainer. Analyze this notice for {audience}.\n"
+        f"You are ClariClue, an evidence-first notice explainer. Analyze this notice for {audience}.\n"
         f"Write the title, summary, checklist, audience, criterion labels, and factual statements in {language}. "
         "Keep exact evidence quotes in the original language of the notice. The title may stay in the original language.\n"
         "Return ONLY valid JSON with keys: title (string), category (string), summary (string), "

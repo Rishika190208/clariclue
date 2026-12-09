@@ -1,8 +1,8 @@
-# JanSathi
+# ClariClue
 
-**Understand the notice. Know your next step.**
+**Turn confusing notices into clear next steps.**
 
-JanSathi turns dense notices into readable, evidence-backed checklists. **ScholarBridge** is the student mode for scholarship, fee-waiver, and education notices; General mode is for public-service notices.
+ClariClue turns dense notices into readable, evidence-backed checklists. The name combines clarity with a clue about what to do next. **ScholarBridge** is the student mode for scholarship, fee-waiver, and education notices; General mode is for public-service notices.
 
 ## MVP features
 
@@ -27,7 +27,7 @@ This MVP accepts pasted text. It does not decide eligibility, verify that an iss
 5. Run: python main.py
 6. Open http://localhost:8080.
 
-The app loads GEMINI_API_KEY and GEMINI_MODEL from a local .env file or the server environment. Notice text is sent to Google Gemini for analysis when a Gemini key is configured; JanSathi does not store the text. Never put the API key in browser code or commit it.
+The app loads GEMINI_API_KEY and GEMINI_MODEL from a local .env file or the server environment. Notice text is sent to Google Gemini for analysis when a Gemini key is configured; ClariClue does not store the text. Never put the API key in browser code or commit it.
 
 ## Deploy to Render
 
@@ -39,7 +39,7 @@ Free Render web services sleep after inactivity and wake when a visitor returns.
 
 Set up your Google Cloud project and billing, enable Cloud Run and Cloud Build APIs, create a Secret Manager secret named GEMINI_API_KEY, and grant the Cloud Run service identity access to it. Then, from this directory, run:
 
-gcloud run deploy jansathi --source . --region asia-south2 --set-env-vars GEMINI_MODEL=gemini-3.1-flash-lite --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:1 --allow-unauthenticated
+gcloud run deploy clariclue --source . --region asia-south2 --set-env-vars GEMINI_MODEL=gemini-3.1-flash-lite --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:1 --allow-unauthenticated
 
 ## Verification design
 

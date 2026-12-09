@@ -48,7 +48,7 @@ async function analyzeNotice() {
   errorBox.hidden = true;
   results.hidden = true;
   if (input.value.trim().length < 40) {
-    errorBox.textContent = 'Paste the full notice first so JanSathi can check its details in context.';
+    errorBox.textContent = 'Paste the full notice first so ClariClue can check its details in context.';
     errorBox.hidden = false;
     input.focus();
     return;
@@ -106,7 +106,7 @@ function renderResults(data) {
     return '<article class="evidence-card"><div class="evidence-head"><span class="evidence-type">' + escapeHtml(fact.kind || 'detail') + '</span><span class="evidence-state ' + (supported ? '' : 'unsupported') + '">' + (supported ? 'Quote found' : 'Needs review') + '</span></div><div class="evidence-statement">' + escapeHtml(fact.statement) + '</div><div class="quote-label">Original evidence</div><div class="evidence-quote ' + (supported ? '' : 'unsupported') + '">' + evidence + '</div></article>';
   }).join('') || '<p class="result-summary">No source quotes were returned. Treat extracted details as unverified.</p>';
   const fitHtml = data.mode === 'student' ? renderFit(data.fit) : '';
-  const modeTitle = data.mode === 'student' ? 'SCHOLARBRIDGE · STUDENT MODE' : 'JANSATHI · GENERAL MODE';
+  const modeTitle = data.mode === 'student' ? 'SCHOLARBRIDGE · STUDENT MODE' : 'CLARICLUE · GENERAL MODE';
   const demoBanner = data.demo ? '<div class="demo-banner">Demo mode: this result uses the included fictional sample. Add your Gemini API key to analyze other notices with Gemini.</div>' : '';
   const cautionBanner = data.caution ? '<div class="demo-banner">' + escapeHtml(data.caution) + '</div>' : '';
   results.innerHTML = '<div class="result-top"><div><div class="result-kicker">' + modeTitle + '</div><h2 class="result-title">' + escapeHtml(data.title || 'Notice summary') + '</h2><p class="result-summary">' + escapeHtml(data.summary || '') + '</p></div><span class="status-pill ' + (allSupported ? '' : 'review') + '">' + statusText + '</span></div>' + demoBanner + cautionBanner + deadlineHtml + '<div class="result-facts">' + factCards + '</div>' + fitHtml + '<div class="result-columns"><section><h3>Your next-step checklist</h3><div class="checklist">' + checklistHtml + '</div></section><section><h3>Bilingual proof view</h3><p class="section-note">Your explanation follows your language choice. The source quote stays as written.</p><div class="evidence-list">' + evidenceHtml + '</div></section></div><div class="confirm-row"><label class="confirm-label"><input type="checkbox" id="confirmReview"><span>I reviewed the original notice and checked that the quotes support these details.</span></label><button id="confirmButton" class="confirm-button" disabled>Confirm checklist</button></div><div id="confirmedMessage" class="confirmed-message" hidden>Checklist confirmed by you. Keep the original notice for reference.</div>';
@@ -139,7 +139,7 @@ function renderDeadline(data) {
 
 function renderFit(fit) {
   if (!fit || !Array.isArray(fit.criteria) || fit.criteria.length === 0) {
-    return '<section class="fit-section"><div class="fit-heading"><div><span class="deadline-label">SCHOLARSHIP FIT MAP</span><h3>No structured eligibility criteria found</h3><p class="section-note">Check the notice manually. JanSathi will not guess eligibility rules.</p></div></div></section>';
+    return '<section class="fit-section"><div class="fit-heading"><div><span class="deadline-label">SCHOLARSHIP FIT MAP</span><h3>No structured eligibility criteria found</h3><p class="section-note">Check the notice manually. ClariClue will not guess eligibility rules.</p></div></div></section>';
   }
   const labels = { match: 'Matches entered info', not_match: 'Does not match', need_info: 'Need more information', review: 'Needs review' };
   const rows = fit.criteria.map(item => {
@@ -159,13 +159,13 @@ function downloadCalendar(data) {
   const endDate = new Date(data.deadline_iso + 'T00:00:00');
   endDate.setDate(endDate.getDate() + 1);
   const end = endDate.getFullYear().toString() + String(endDate.getMonth() + 1).padStart(2, '0') + String(endDate.getDate()).padStart(2, '0');
-  const title = String(data.title || 'JanSathi deadline').replace(/[\r\n\\,;]/g, ' ');
-  const ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//JanSathi//Deadline Rescue//EN\r\nBEGIN:VEVENT\r\nUID:' + Date.now() + '@jansathi\r\nDTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '') + '\r\nDTSTART;VALUE=DATE:' + start + '\r\nDTEND;VALUE=DATE:' + end + '\r\nSUMMARY:' + title + '\r\nDESCRIPTION:Confirm the date with the original notice.\\nJanSathi reminder.\r\nBEGIN:VALARM\r\nTRIGGER:-P1D\r\nACTION:DISPLAY\r\nDESCRIPTION:JanSathi deadline is tomorrow. Check the original notice.\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR';
+  const title = String(data.title || 'ClariClue deadline').replace(/[\r\n\\,;]/g, ' ');
+  const ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ClariClue//Deadline Rescue//EN\r\nBEGIN:VEVENT\r\nUID:' + Date.now() + '@clariclue\r\nDTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '') + '\r\nDTSTART;VALUE=DATE:' + start + '\r\nDTEND;VALUE=DATE:' + end + '\r\nSUMMARY:' + title + '\r\nDESCRIPTION:Confirm the date with the original notice.\\nClariClue reminder.\r\nBEGIN:VALARM\r\nTRIGGER:-P1D\r\nACTION:DISPLAY\r\nDESCRIPTION:ClariClue deadline is tomorrow. Check the original notice.\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR';
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'jansathi-deadline.ics';
+  link.download = 'clariclue-deadline.ics';
   link.click();
   URL.revokeObjectURL(url);
   showToast('Calendar reminder downloaded');

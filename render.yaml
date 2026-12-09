@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: jansathi
+    name: clariclue
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt

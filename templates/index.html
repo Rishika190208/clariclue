@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f4ee">
-  <title>JanSathi — Turn notices into next steps</title>
+  <title>ClariClue — Turn confusing notices into clear next steps</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,9 +13,9 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="JanSathi home">
+      <a class="brand" href="/" aria-label="ClariClue home">
         <span class="brand-mark"><span></span><span></span><span></span></span>
-        <span class="brand-name">jan<span>sathi</span></span>
+        <span class="brand-name">clari<span>clue</span></span>
       </a>
       <div class="topbar-right"><span class="secure-dot"></span><span>Private by design</span><span class="top-divider"></span><button id="aboutBtn" class="text-button">How it works</button></div>
     </header>
@@ -42,7 +42,7 @@
           <div><div class="section-kicker">YOUR NOTICE, MADE CLEAR</div><h2>Start with what you have</h2><p>Paste a notice, forwarded message, or announcement below.</p></div>
           <button id="sampleBtn" class="sample-button"><span class="spark">✦</span> Try a sample</button>
         </div>
-        <div class="mode-picker" role="group" aria-label="Choose how JanSathi should organize the notice">
+        <div class="mode-picker" role="group" aria-label="Choose how ClariClue should organize the notice">
           <button class="mode-card active" data-mode="student" aria-pressed="true">
             <span class="mode-icon student-icon">✳</span><span class="mode-text"><strong>ScholarBridge</strong><small>For students &amp; education aid</small></span><span class="mode-check">✓</span>
           </button>
@@ -59,12 +59,12 @@
             <label>Annual family income (₹)<input id="profileIncome" type="number" min="0" step="1000" placeholder="e.g. 250000"></label>
           </div>
         </div>
-        <label class="input-label" for="noticeInput"><span>Paste your notice</span><span class="input-hint">Gemini mode sends text to Google; JanSathi does not store it</span></label>
+        <label class="input-label" for="noticeInput"><span>Paste your notice</span><span class="input-hint">Gemini mode sends text to Google; ClariClue does not store it</span></label>
         <div class="input-wrap">
           <textarea id="noticeInput" maxlength="12000" placeholder="Paste the full notice here — even if it’s long or hard to understand…" aria-describedby="inputHelp"></textarea>
           <div class="input-footer"><span id="inputHelp">Include the whole notice so we can check dates and requirements in context.</span><span id="charCount">0 / 12,000</span></div>
         </div>
-        <div class="form-actions"><label class="language-picker" for="outputLanguage">Explain in <select id="outputLanguage"><option>English</option><option>Hindi</option></select></label><span class="privacy-note"><span class="lock-icon">▣</span> No account. Not stored by JanSathi.</span><button id="analyzeBtn" class="primary-button"><span>Make it clear</span><span class="button-arrow">→</span></button></div>
+        <div class="form-actions"><label class="language-picker" for="outputLanguage">Explain in <select id="outputLanguage"><option>English</option><option>Hindi</option></select></label><span class="privacy-note"><span class="lock-icon">▣</span> No account. Not stored by ClariClue.</span><button id="analyzeBtn" class="primary-button"><span>Make it clear</span><span class="button-arrow">→</span></button></div>
         <div id="errorBox" class="error-box" role="alert" hidden></div>
       </section>
 
@@ -74,10 +74,10 @@
         <div class="how-grid">
           <article class="how-card"><span class="how-number">01</span><div class="how-icon">✧</div><h3>Gemini organizes</h3><p>Key dates, documents, eligibility, and actions are pulled into one clear view.</p></article>
           <article class="how-card"><span class="how-number">02</span><div class="how-icon check-icon">✓</div><h3>Quotes are checked</h3><p>We check whether each supporting quote appears in your notice. You confirm it supports the detail.</p></article>
-          <article class="how-card"><span class="how-number">03</span><div class="how-icon hand-icon">☝</div><h3>You make the call</h3><p>Review and confirm the checklist yourself. JanSathi never decides if you qualify.</p></article>
+          <article class="how-card"><span class="how-number">03</span><div class="how-icon hand-icon">☝</div><h3>You make the call</h3><p>Review and confirm the checklist yourself. ClariClue never decides if you qualify.</p></article>
         </div>
       </section>
-      <footer><a class="footer-brand" href="/">jansathi</a><span>Clarity starts with the source.</span><span class="demo-pill"><i></i> {% if gemini_enabled %}GEMINI READY{% else %}DEMO PREVIEW{% endif %}</span></footer>
+      <footer><a class="footer-brand" href="/">clariclue</a><span>Clarity starts with the source.</span><span class="demo-pill"><i></i> {% if gemini_enabled %}GEMINI READY{% else %}DEMO PREVIEW{% endif %}</span></footer>
     </main>
   </div>
   <div id="toast" class="toast" role="status"></div>
