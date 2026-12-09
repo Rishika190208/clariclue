@@ -4,11 +4,18 @@
 
 ClariClue turns dense notices into readable, evidence-backed checklists. The name combines clarity with a clue about what to do next. **ScholarBridge** is the student mode for scholarships, placements, internships, competitions, and education notices; Community mode is for public-service notices.
 
-## Deploy on Render
+## Deploy on Vercel
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Rishika190208/clariclue)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FRishika190208%2Fclariclue&project-name=clariclue)
 
-Use this button to create the web service from the included `render.yaml`. Add the Gemini API key as a secret when Render prompts for it.
+Import the public GitHub repository, then add these Vercel environment variables before deploying:
+
+- `GEMINI_API_KEY` — your Google AI Studio key (mark as a secret)
+- `SECRET_KEY` — a long random value used to sign login sessions
+- `COOKIE_SECURE` — `true`
+- `CLARICLUE_DB_PATH` — `/tmp/clariclue.sqlite3`
+
+Vercel detects the Flask `app` in `main.py`. The demo SQLite database uses temporary serverless storage; accounts can reset after a cold start. Use a managed database for persistent accounts.
 
 ## MVP features
 
@@ -54,6 +61,7 @@ gcloud run deploy clariclue --source . --region asia-south2 --set-env-vars GEMIN
 ## Verification design
 
 Gemini is asked to return an exact supporting quote for each factual detail. The backend normalizes whitespace and letter case, then checks that the quote occurs in the notice text. A matching quote is labeled **Quote found**; a missing or mismatched quote is labeled **Needs review**. This checks that the quote exists, not that it proves the AI's statement, so users review the pairing and confirm details before using the checklist.
+
 
 
 
