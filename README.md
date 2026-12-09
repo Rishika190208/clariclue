@@ -4,7 +4,7 @@
 
 ClariClue turns dense notices into readable, evidence-backed checklists. The name combines clarity with a clue about what to do next. **ScholarBridge** is the student mode for scholarships, placements, internships, competitions, and education notices; Community mode is for public-service notices.
 
-## MVP features
+## Deploy on Render`r`n`r`n[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Rishika190208/clariclue)`r`n`r`nUse this button to create the web service from the included `render.yaml`. Add the Gemini API key as a secret when Render prompts for it.`r`n`r`n## MVP features
 
 - Paste unstructured notices, forwarded messages, or OCR text with broken formatting.
 - Dictate a notice with browser voice-to-text, then review and correct the transcript before analysis.
@@ -48,6 +48,7 @@ gcloud run deploy clariclue --source . --region asia-south2 --set-env-vars GEMIN
 ## Verification design
 
 Gemini is asked to return an exact supporting quote for each factual detail. The backend normalizes whitespace and letter case, then checks that the quote occurs in the notice text. A matching quote is labeled **Quote found**; a missing or mismatched quote is labeled **Needs review**. This checks that the quote exists, not that it proves the AI's statement, so users review the pairing and confirm details before using the checklist.
+
 
 
 
