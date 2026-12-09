@@ -4,9 +4,8 @@
 
 ClariClue is a Gemini-powered web app for students and the wider community. It takes messy notices from text, voice transcripts, photos, PDFs, or audio and organizes them into a summary, deadline, eligibility checks, evidence quotes, and a reviewable action checklist.
 
+- **Live app:** https://clariclue-eight.vercel.app/
 - **Latest public source:** https://github.com/Rishika190208/clariclue/tree/main
-- **Latest source snapshot:** https://github.com/Rishika190208/clariclue/tree/cabaeecb232bdfb1ad8a9a90252ed97e02974608
-- **Vercel demo:** the existing deployment is stale and must be redeployed from this repository before sharing.
 - **Public source repository:** https://github.com/Rishika190208/clariclue
 - **Walkthrough video:** [Narrated landscape demo](demo_samples/ClariClue-Narrated-Walkthrough.mp4)
 
@@ -51,7 +50,7 @@ GitHub Actions runs these checks for pushes and pull requests. Tests cover healt
 
 ## Deployment
 
-The current Vercel deployment has not been refreshed from this repository yet. Import `Rishika190208/clariclue` into Vercel (or connect it under Project Settings ? Git), select `main` as the production branch, set `GEMINI_API_KEY` as an environment variable, and deploy. Do not share the old Vercel build while it still shows the previous sign-in screen. The repository also includes a local `Procfile` for compatible Python hosts.
+The public demo is https://clariclue-eight.vercel.app/. Set `GEMINI_API_KEY` in the Vercel project environment variables for Gemini-powered analysis. The repository also includes a local `Procfile` for compatible Python hosts.
 
 ## Project alignment
 
