@@ -8,27 +8,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='3') }}">
 </head>
 <body>
-  <section id="authView" class="auth-view" aria-label="Sign in to ClariClue" hidden>
-    <div class="auth-showcase"><a class="brand brand-light" href="#"><span class="brand-symbol">c.</span><span class="brand-name">Clari<span>Clue</span></span></a>
-      <div class="auth-story"><span class="eyebrow"><i></i> OPPORTUNITIES, MADE CLEAR</span><h1>Good things<br>shouldn't get<br><em>lost in the noise.</em></h1><p>Turn confusing notices into a clear plan. See deadlines, check what you need, and keep the original proof close.</p>
-        <div class="auth-proof"><span class="proof-orb">✓</span><div><strong>Every action has a source</strong><small>Review quotes before acting on AI results.</small></div></div>
-      </div><div class="auth-art" aria-hidden="true"><div class="art-ring ring-a"></div><div class="art-ring ring-b"></div><div class="art-card card-back"></div><div class="art-card card-main"><span>DEADLINE RESCUE</span><b>3 days left</b><i></i><i></i><i></i><div class="art-check">✓</div></div><span class="art-star star-a">✳</span><span class="art-star star-b">✦</span></div>
-      <div class="auth-foot"><span>Built for students, designed for everyone.</span><span>Private by design</span></div>
-    </div>
-    <div class="auth-side"><div class="auth-mobile-brand"><span class="brand-symbol">c.</span> ClariClue</div><form id="authForm" class="auth-form" novalidate>
-      <div class="auth-form-top"><div class="section-kicker">YOUR NEXT STEP STARTS HERE</div><h2 id="authTitle">Welcome back</h2><p id="authSubtitle">Sign in to pick up where you left off.</p></div>
-      <label id="nameField" class="auth-label" hidden>Your name<input id="authName" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Aanya Sharma"></label>
-      <label class="auth-label">Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-      <label class="auth-label">Password<input id="authPassword" type="password" autocomplete="current-password" required minlength="10" placeholder="At least 10 characters"><small id="passwordHint">Use at least 10 characters.</small></label>
-      <div id="authError" class="auth-error" role="alert" hidden></div>
-      <button id="authSubmit" class="auth-submit" type="submit">Sign in <span>→</span></button>
-      <p class="auth-switch"><span id="authSwitchText">New to ClariClue?</span> <button id="authSwitch" type="button">Create an account</button></p>
-      <div class="auth-privacy"><span>◈</span> Your password is securely hashed. Notices are analyzed only when you submit them.</div>
-      <p class="auth-error" id="authConfigNote" hidden>Account storage is local to this demo server. Use a unique password, not one you use elsewhere.</p>
-    </form><div class="auth-side-footer">Clarity starts with the source.</div></div>
-  </section>
-
-  <div id="appView" class="app-layout" hidden>
+  <div id="appView" class="app-layout">
     <aside class="sidebar" id="sidebar">
       <a class="brand side-brand" href="#dashboard" aria-label="ClariClue dashboard"><span class="brand-symbol">c.</span><span class="brand-name">Clari<span>Clue</span></span></a>
       <div class="workspace-label">YOUR WORKSPACE</div>
@@ -85,7 +65,6 @@
           <div class="page-intro"><div><div class="section-kicker">YOUR SPACE · PREFERENCES</div><h1>A little context, <em>better matches.</em></h1><p>Set your audience, topics, and study profile. Details stay in this browser.</p></div></div>
           <div class="settings-grid"><section class="panel settings-panel"><div class="panel-head"><div><span class="section-kicker">YOUR FEED</span><h2>Choose what matters</h2></div><span class="settings-icon">◈</span></div><fieldset class="settings-audience"><legend>My access</legend><label><input type="radio" name="audience" value="student" checked><span><b>Student opportunities</b><small>Scholarships, placements, internships, competitions</small></span></label><label><input type="radio" name="audience" value="general"><span><b>Community updates</b><small>Public services, transport, health and local help</small></span></label></fieldset><div class="settings-field"><label for="interestField">Study field or area of interest</label><input id="interestField" maxlength="80" placeholder="e.g. Computer Science, Pune, public transport"></div><div class="interest-title">TOPICS TO FOLLOW</div><div id="interestChoices" class="interest-choices"></div><button id="savePreferences" class="primary-button"><span>Save preferences</span><b>✓</b></button></section>
           <section class="panel settings-panel profile-settings"><div class="panel-head"><div><span class="section-kicker">OPTIONAL MATCHING</span><h2>Student profile</h2></div><span class="settings-icon gold">✦</span></div><p class="settings-help">Compare a notice's stated criteria with details you enter. No eligibility guarantee is made.</p><div class="profile-grid settings-profile-grid"><label>Study level<select id="settingsLevel"><option value="">Choose or skip</option><option value="undergraduate">Undergraduate</option><option value="postgraduate">Postgraduate</option><option value="school">School student</option><option value="other">Other</option></select></label><label>Recognized college?<select id="settingsEnrolled"><option value="">Not sure / skip</option><option value="yes">Yes</option><option value="no">No</option></select></label><label>Course / discipline<input id="settingsCourse" maxlength="100" placeholder="Computer Science"></label><label>Graduation year<input id="settingsGraduationYear" type="number" min="2000" max="2100" placeholder="2027"></label><label>CGPA<input id="settingsCgpa" type="number" min="0" max="10" step="0.01" placeholder="7.8"></label><label>Backlogs<input id="settingsBacklogs" type="number" min="0" max="50" placeholder="0"></label><label>Previous year marks (%)<input id="settingsMarks" type="number" min="0" max="100" step="0.1" placeholder="76"></label><label>Family income (₹ / year)<input id="settingsIncome" type="number" min="0" step="1000" placeholder="Optional"></label><label>Skills<input id="settingsSkills" maxlength="200" placeholder="Python, design"></label><label>Preferred location<input id="settingsLocation" maxlength="100" placeholder="Pune"></label></div><button id="saveStudentProfile" class="secondary-action">Save student profile <span>→</span></button></section></div>
-          <section class="danger-zone"><div><strong>Sign out of ClariClue</strong><span>Your saved notices remain on this device unless you clear local data.</span></div><button id="logoutBtn" class="secondary-action">Sign out <span>↗</span></button></section>
         </section>
         <footer class="app-footer"><span>ClariClue <b>·</b> Clarity starts with the source.</span><span>Always confirm details with the original notice.</span><span class="footer-version">GEMINI LIFE BRIDGE</span></footer>
       </div>
@@ -94,5 +73,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="{{ url_for('static', filename='app.js', v='3') }}"></script>
 </body></html>
+
 
 

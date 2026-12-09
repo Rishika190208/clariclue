@@ -1,50 +1,16 @@
 ﻿import json
 import os
 import re
-import secrets
-import sqlite3
-from datetime import date, timedelta
-from functools import wraps
-from pathlib import Path
+from datetime import date
 from typing import Any
 
-from flask import Flask, jsonify, render_template, request, session
+from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
-from werkzeug.security import check_password_hash, generate_password_hash
 from dotenv import load_dotenv
 
 load_dotenv()
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true" if os.environ.get("RENDER") or os.environ.get("K_SERVICE") or os.environ.get("VERCEL") else "false").lower() == "true", PERMANENT_SESSION_LIFETIME=timedelta(days=14))
 app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024
-
-def database_path() -> Path:
-    configured = os.environ.get("CLARICLUE_DB_PATH")
-    if configured:
-        path = Path(configured)
-    elif os.environ.get("VERCEL"):
-        # Vercel Functions can write only to /tmp; keep account storage available
-        # for the lifetime of a warm function instance.
-        path = Path("/tmp/clariclue.sqlite3")
-    else:
-        path = Path(app.instance_path) / "clariclue.sqlite3"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    return path
-
-def get_db():
-    connection = sqlite3.connect(database_path())
-    connection.row_factory = sqlite3.Row
-    connection.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
-    return connection
-
-def login_required(view):
-    @wraps(view)
-    def wrapped(*args, **kwargs):
-        if not session.get("user_id"):
-            return jsonify({"error": "Sign in to continue."}), 401
-        return view(*args, **kwargs)
-    return wrapped
 
 MAX_FILE_BYTES = 8 * 1024 * 1024
 MAX_SOURCE_CHARS = 20000
@@ -441,71 +407,6 @@ def index():
     return render_template("index.html", gemini_enabled=bool(os.environ.get("GEMINI_API_KEY")))
 
 
-@app.get("/api/auth/session")
-def auth_session():
-    if not session.get("user_id"):
-        return jsonify({"authenticated": False})
-    connection = get_db()
-    try:
-        user = connection.execute("SELECT id, name, email FROM users WHERE id = ?", (session["user_id"],)).fetchone()
-    finally:
-        connection.close()
-    if not user:
-        session.clear()
-        return jsonify({"authenticated": False})
-    return jsonify({"authenticated": True, "user": dict(user)})
-
-
-@app.post("/api/auth/register")
-def auth_register():
-    body = request.get_json(silent=True) or {}
-    name = clean_string(body.get("name"), 80).strip()
-    email = clean_string(body.get("email"), 254).strip().lower()
-    password = str(body.get("password") or "")
-    if len(name) < 2:
-        return jsonify({"error": "Enter your name (at least 2 characters)."}), 400
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-        return jsonify({"error": "Enter a valid email address."}), 400
-    if len(password) < 10 or len(password) > 128:
-        return jsonify({"error": "Use a password between 10 and 128 characters."}), 400
-    connection = get_db()
-    try:
-        cursor = connection.execute("INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)", (name, email, generate_password_hash(password)))
-        connection.commit()
-        session.clear()
-        session.permanent = True
-        session["user_id"] = cursor.lastrowid
-    except sqlite3.IntegrityError:
-        return jsonify({"error": "An account with this email already exists. Sign in instead."}), 409
-    finally:
-        connection.close()
-    return jsonify({"authenticated": True, "user": {"id": session["user_id"], "name": name, "email": email}}), 201
-
-
-@app.post("/api/auth/login")
-def auth_login():
-    body = request.get_json(silent=True) or {}
-    email = clean_string(body.get("email"), 254).strip().lower()
-    password = str(body.get("password") or "")
-    connection = get_db()
-    try:
-        user = connection.execute("SELECT id, name, email, password_hash FROM users WHERE email = ?", (email,)).fetchone()
-    finally:
-        connection.close()
-    if not user or not check_password_hash(user["password_hash"], password):
-        return jsonify({"error": "Email or password is incorrect."}), 401
-    session.clear()
-    session.permanent = True
-    session["user_id"] = user["id"]
-    return jsonify({"authenticated": True, "user": {"id": user["id"], "name": user["name"], "email": user["email"]}})
-
-
-@app.post("/api/auth/logout")
-def auth_logout():
-    session.clear()
-    return jsonify({"authenticated": False})
-
-
 @app.get("/healthz")
 def healthz():
     return jsonify({"status": "ok"})
@@ -521,7 +422,6 @@ def sample():
 
 
 @app.post("/api/analyze")
-@login_required
 def analyze():
     if request.is_json:
         body = request.get_json(silent=True) or {}
@@ -625,4 +525,5 @@ def upload_too_large(_error):
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), debug=False)
+
 
