@@ -1,94 +1,98 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f4ee">
-  <title>ClariClue — Turn confusing notices into clear next steps</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5f6f2">
+  <title>ClariClue — find the next step</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='3') }}">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="ClariClue home">
-        <span class="brand-mark"><span></span><span></span><span></span></span>
-        <span class="brand-name">clari<span>clue</span></span>
-      </a>
-      <div class="topbar-right"><span class="secure-dot"></span><span>Private by design</span><span class="top-divider"></span><button id="aboutBtn" class="text-button">How it works</button></div>
-    </header>
+  <section id="authView" class="auth-view" aria-label="Sign in to ClariClue" hidden>
+    <div class="auth-showcase"><a class="brand brand-light" href="#"><span class="brand-symbol">c.</span><span class="brand-name">Clari<span>Clue</span></span></a>
+      <div class="auth-story"><span class="eyebrow"><i></i> OPPORTUNITIES, MADE CLEAR</span><h1>Good things<br>shouldn't get<br><em>lost in the noise.</em></h1><p>Turn confusing notices into a clear plan. See deadlines, check what you need, and keep the original proof close.</p>
+        <div class="auth-proof"><span class="proof-orb">✓</span><div><strong>Every action has a source</strong><small>Review quotes before acting on AI results.</small></div></div>
+      </div><div class="auth-art" aria-hidden="true"><div class="art-ring ring-a"></div><div class="art-ring ring-b"></div><div class="art-card card-back"></div><div class="art-card card-main"><span>DEADLINE RESCUE</span><b>3 days left</b><i></i><i></i><i></i><div class="art-check">✓</div></div><span class="art-star star-a">✳</span><span class="art-star star-b">✦</span></div>
+      <div class="auth-foot"><span>Built for students, designed for everyone.</span><span>Private by design</span></div>
+    </div>
+    <div class="auth-side"><div class="auth-mobile-brand"><span class="brand-symbol">c.</span> ClariClue</div><form id="authForm" class="auth-form" novalidate>
+      <div class="auth-form-top"><div class="section-kicker">YOUR NEXT STEP STARTS HERE</div><h2 id="authTitle">Welcome back</h2><p id="authSubtitle">Sign in to pick up where you left off.</p></div>
+      <label id="nameField" class="auth-label" hidden>Your name<input id="authName" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Aanya Sharma"></label>
+      <label class="auth-label">Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+      <label class="auth-label">Password<input id="authPassword" type="password" autocomplete="current-password" required minlength="10" placeholder="At least 10 characters"><small id="passwordHint">Use at least 10 characters.</small></label>
+      <div id="authError" class="auth-error" role="alert" hidden></div>
+      <button id="authSubmit" class="auth-submit" type="submit">Sign in <span>→</span></button>
+      <p class="auth-switch"><span id="authSwitchText">New to ClariClue?</span> <button id="authSwitch" type="button">Create an account</button></p>
+      <div class="auth-privacy"><span>◈</span> Your password is securely hashed. Notices are analyzed only when you submit them.</div>
+      <p class="auth-error" id="authConfigNote" hidden>Account storage is local to this demo server. Use a unique password, not one you use elsewhere.</p>
+    </form><div class="auth-side-footer">Clarity starts with the source.</div></div>
+  </section>
 
-    <main>
-      <section class="hero">
-        <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-line"></span> CLARITY FOR EVERYONE</div>
-          <h1>Big notices.<br><em>Clear next steps.</em></h1>
-          <p class="hero-sub">Turn confusing announcements into a checklist you can actually use — with every detail checked against the original.</p>
-          <div class="trust-row"><span class="trust-icon">✓</span> Evidence-backed <span class="trust-sep">·</span> <span class="trust-icon">✓</span> You stay in control</div>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
-          <div class="paper paper-back"><i></i><i></i><i></i></div>
-          <div class="paper paper-front"><div class="paper-badge">NOTICE</div><div class="paper-title"></div><i></i><i></i><i></i><div class="paper-mark">✓</div></div>
-          <div class="art-spark spark-one">✳</div><div class="art-spark spark-two">✦</div>
-          <div class="art-caption">From “what does this mean?”<br>to “I know what to do.”</div>
-        </div>
-      </section>
+  <div id="appView" class="app-layout" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand side-brand" href="#dashboard" aria-label="ClariClue dashboard"><span class="brand-symbol">c.</span><span class="brand-name">Clari<span>Clue</span></span></a>
+      <div class="workspace-label">YOUR WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span>Overview</button>
+        <button class="nav-item" data-page="analyze"><span class="nav-icon">✳</span>Notice lab<span class="nav-new">AI</span></button>
+        <button class="nav-item" data-page="opportunities"><span class="nav-icon">◈</span>Opportunity map</button>
+        <button class="nav-item" data-page="tasks"><span class="nav-icon">☑</span>My action plan<span id="taskNavCount" class="nav-count" hidden>0</span></button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="side-tip"><div class="tip-icon">✦</div><strong>Clarity tip</strong><p>Check the original notice before sharing personal documents or paying a fee.</p><button data-page="analyze" class="tip-link">Analyze a notice <span>→</span></button></div>
+      <button class="profile-menu" id="profileMenu"><span id="avatarInitial" class="avatar">C</span><span class="profile-menu-copy"><strong id="sidebarName">ClariClue user</strong><small id="sidebarEmail">Signed in</small></span><span class="more-dots">•••</span></button>
+    </aside>
+    <main class="main-area">
+      <header class="app-topbar"><button id="mobileMenu" class="mobile-menu" aria-label="Open navigation">☰</button><div class="breadcrumbs"><span>ClariClue</span><b>/</b><strong id="crumbTitle">Overview</strong></div><div class="top-actions"><span class="gemini-status"><i></i>{% if gemini_enabled %}Gemini connected{% else %}Demo preview{% endif %}</span><button id="notificationBtn" class="icon-button" title="Enable deadline notifications" aria-label="Enable deadline notifications">♧<i id="notificationDot" hidden></i></button><button id="topAvatar" class="avatar avatar-small" aria-label="Open your profile">C</button></div></header>
+      <div class="content-wrap">
+        <section class="page active" id="page-dashboard" data-title="Overview">
+          <div class="welcome-row"><div><div class="section-kicker"><span id="todayLabel">YOUR CLARITY DESK</span></div><h1>Hi, <span id="welcomeName">there</span> <span class="wave">✦</span></h1><p>Your opportunities and next steps, all in one place.</p></div><button class="primary-button" data-page="analyze"><span>Analyze a notice</span><b>＋</b></button></div>
+          <div class="hero-banner"><div class="banner-orbit"></div><div class="banner-copy"><span class="banner-tag">THE CLARICLUE METHOD</span><h2>From “what does this mean?”<br>to “I know what to do.”</h2><p>One workspace for every opportunity, deadline, and community notice worth your attention.</p><button class="banner-button" data-page="opportunities">Explore the opportunity map <span>→</span></button></div><div class="banner-visual"><div class="float-chip chip-top">✓ Evidence checked</div><div class="banner-doc"><div class="doc-eyebrow">NOTICE · 04 DEC</div><div class="doc-heading">Scholarship<br>applications open</div><div class="doc-line"></div><div class="doc-line short"></div><div class="doc-line"></div><div class="doc-stamp">NEXT STEP<br><b>Prepare docs</b></div></div><div class="float-chip chip-bottom">◷ Deadline in 12 days</div></div></div>
+          <div class="section-heading"><div><span class="section-kicker">A QUICK PULSE</span><h2>Your clarity snapshot</h2></div><button class="plain-button" data-page="tasks">See action plan <span>→</span></button></div>
+          <div class="stat-grid"><article class="stat-card"><div class="stat-top"><span class="stat-icon purple">◈</span><span class="stat-trend">THIS DEVICE</span></div><strong id="statAnalyzed">0</strong><span>Notices organized</span><div class="stat-foot"><span>Keep everything readable</span><b>↗</b></div></article><article class="stat-card"><div class="stat-top"><span class="stat-icon orange">◷</span><span class="stat-trend">DEADLINE RESCUE</span></div><strong id="statUpcoming">0</strong><span>Upcoming deadlines</span><div class="stat-foot"><span>Dates backed by a matching quote</span><b>↗</b></div></article><article class="stat-card"><div class="stat-top"><span class="stat-icon green">☑</span><span class="stat-trend">YOUR NEXT MOVES</span></div><strong id="statTasks">0</strong><span>Open checklist steps</span><div class="stat-foot"><span>One small step at a time</span><b>↗</b></div></article><article class="stat-card"><div class="stat-top"><span class="stat-icon blue">✓</span><span class="stat-trend">PROOF VIEW</span></div><strong id="statVerified">—</strong><span>Evidence coverage</span><div class="stat-foot"><span>Quotes checked against the notice</span><b>↗</b></div></article></div>
+          <div class="dashboard-grid"><section class="panel upcoming-panel"><div class="panel-head"><div><span class="section-kicker">DEADLINE RESCUE</span><h2>Coming up next</h2></div><button class="plain-button" data-page="tasks">View all →</button></div><div id="upcomingList" class="upcoming-list"><div class="empty-state"><div>◷</div><strong>Your deadlines will show up here</strong><p>Analyze a notice and save its verified date to build your action plan.</p><button data-page="analyze" class="subtle-button">Start with a notice</button></div></div></section><section class="panel activity-panel"><div class="panel-head"><div><span class="section-kicker">RECENT ACTIVITY</span><h2>Recently organized</h2></div><span class="live-tag"><i></i> LOCAL</span></div><div id="recentList" class="recent-list"><div class="empty-state compact"><div>✳</div><strong>Nothing here yet</strong><p>Your analyzed notices appear here. Saved only in this browser.</p></div></div><button class="activity-cta" data-page="analyze">＋ Organize another notice</button></section></div>
+          <div class="discovery-strip"><div class="discovery-icon">✦</div><div><strong>Need a place to start?</strong><span>Explore a source-linked sample opportunity and see how the map works.</span></div><button data-page="opportunities">Browse opportunities <b>→</b></button></div>
+        </section>
 
-      <section class="workspace" aria-label="Notice analyzer">
-        <div class="workspace-header">
-          <div><div class="section-kicker">YOUR NOTICE, MADE CLEAR</div><h2>Start with what you have</h2><p>Paste messy text or dictate a notice, forwarded message, or announcement.</p></div>
-          <button id="sampleBtn" class="sample-button"><span class="spark">✦</span> Try a sample</button>
-        </div>
-        <div class="mode-picker" role="group" aria-label="Choose how ClariClue should organize the notice">
-          <button class="mode-card active" data-mode="student" aria-pressed="true">
-            <span class="mode-icon student-icon">✳</span><span class="mode-text"><strong>ScholarBridge</strong><small>For students &amp; education aid</small></span><span class="mode-check">✓</span>
-          </button>
-          <button class="mode-card" data-mode="general" aria-pressed="false">
-            <span class="mode-icon general-icon">⌂</span><span class="mode-text"><strong>For everyone</strong><small>Public services &amp; community notices</small></span><span class="mode-check">✓</span>
-          </button>
-        </div>
-        <div id="studentProfile" class="profile-panel">
-          <div class="profile-heading"><div><strong>Scholarship Fit Map</strong><small>Optional — compare your details with criteria stated in the notice.</small></div><span>PRIVATE · NOT SAVED</span></div>
-          <div class="profile-grid">
-            <label>Study level<select id="profileLevel"><option value="">Choose if you’d like</option><option value="undergraduate">Undergraduate</option><option value="postgraduate">Postgraduate</option><option value="school">School student</option><option value="other">Other</option></select></label>
-            <label>Enrolled in a recognized college?<select id="profileEnrolled"><option value="">Not sure / skip</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-            <label>Previous year marks (%)<input id="profileMarks" type="number" min="0" max="100" step="0.1" placeholder="e.g. 76"></label>
-            <label>Annual family income (₹)<input id="profileIncome" type="number" min="0" step="1000" placeholder="e.g. 250000"></label>
-          </div>
-        </div>
-        <label class="input-label" for="noticeInput"><span>Notice text</span><span class="input-hint">Messy forwards, broken formatting, and OCR text are okay</span></label>
-        <div class="voice-tools">
-          <button type="button" id="voiceBtn" class="voice-button" aria-describedby="voiceHelp"><span aria-hidden="true">🎙</span> Start voice input</button>
-          <label class="voice-language" for="voiceLanguage">Speech language
-            <select id="voiceLanguage"><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select>
-          </label>
-          <span id="voiceStatus" class="voice-status" role="status" aria-live="polite">Voice input is optional.</span>
-        </div>
-        <p id="voiceHelp" class="voice-help">Your browser transcribes speech. Review the transcript below before sending its text to Gemini.</p>
-        <div class="input-wrap">
-          <textarea id="noticeInput" maxlength="12000" placeholder="Paste a forwarded message, OCR text, or a long notice — messy formatting is okay…" aria-describedby="inputHelp voiceHelp"></textarea>
-          <div class="input-footer"><span id="inputHelp">Include the whole notice so we can check dates and requirements in context.</span><span id="charCount">0 / 12,000</span></div>
-        </div>
-        <div class="form-actions"><label class="language-picker" for="outputLanguage">Explain in <select id="outputLanguage"><option>English</option><option>Hindi</option></select></label><span class="privacy-note"><span class="lock-icon">▣</span> Notice text is sent to Gemini for analysis and not saved by ClariClue.</span><button id="analyzeBtn" class="primary-button"><span>Make it clear</span><span class="button-arrow">→</span></button></div>
-        <div id="errorBox" class="error-box" role="alert" hidden></div>
-      </section>
+        <section class="page" id="page-analyze" data-title="Notice lab">
+          <div class="page-intro"><div><div class="section-kicker">NOTICE LAB · GEMINI POWERED</div><h1>Make the fine print <em>make sense.</em></h1><p>Paste a messy forward, dictate it, or upload the original. Get a checklist with quotes you can verify.</p></div><div class="page-intro-badge"><span>✳</span><div><strong>Evidence first</strong><small>Every factual detail is checked against your input</small></div></div></div>
+          <div class="lab-layout"><section class="panel analyzer-panel"><div class="lab-heading"><div><span class="step-pill">01</span><span class="section-kicker">ADD YOUR NOTICE</span><h2>What did you receive?</h2><p>Student opportunity or a notice for everyone?</p></div><span class="secure-label">◈ PRIVATE SESSION</span></div>
+            <div class="mode-picker" role="group" aria-label="Notice audience"><button class="mode-card active" data-mode="student" aria-pressed="true"><span class="mode-icon student-icon">✦</span><span class="mode-text"><strong>ScholarBridge</strong><small>Student opportunities</small></span><span class="mode-check">✓</span></button><button class="mode-card" data-mode="general" aria-pressed="false"><span class="mode-icon general-icon">⌂</span><span class="mode-text"><strong>For everyone</strong><small>Community notices</small></span><span class="mode-check">✓</span></button></div>
+            <div id="studentProfile" class="profile-panel" hidden><div class="profile-heading"><div><strong>Student Opportunity Fit</strong><small>Optional · compare your details with the criteria found in the notice.</small></div><button id="loadProfile" class="text-link" type="button">Use my profile ↗</button></div><div class="profile-grid"><label>Study level<select id="profileLevel"><option value="">Choose or skip</option><option value="undergraduate">Undergraduate</option><option value="postgraduate">Postgraduate</option><option value="school">School student</option><option value="other">Other</option></select></label><label>Recognized college?<select id="profileEnrolled"><option value="">Not sure / skip</option><option value="yes">Yes</option><option value="no">No</option></select></label><label>Course / discipline<input id="profileCourse" maxlength="100" placeholder="e.g. Computer Science"></label><label>Graduation year<input id="profileGraduationYear" type="number" min="2000" max="2100" placeholder="2027"></label><label>CGPA<input id="profileCgpa" type="number" min="0" max="10" step="0.01" placeholder="7.8"></label><label>Active backlogs<input id="profileBacklogs" type="number" min="0" max="50" placeholder="0"></label><label>Previous year marks (%)<input id="profileMarks" type="number" min="0" max="100" step="0.1" placeholder="76"></label><label>Family income (₹ / year)<input id="profileIncome" type="number" min="0" step="1000" placeholder="Optional"></label><label>Skills<input id="profileSkills" maxlength="200" placeholder="Python, design..."></label><label>Preferred location<input id="profileLocation" maxlength="100" placeholder="Pune"></label></div></div>
+            <label class="input-label" for="noticeInput"><span>Your notice</span><span class="input-hint">The messier the better — we’ll organize it</span></label><div class="voice-tools"><button type="button" id="voiceBtn" class="voice-button"><span>◉</span> Start voice capture</button><label class="voice-language" for="voiceLanguage">Speak in <select id="voiceLanguage"><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select></label><span id="voiceStatus" class="voice-status" aria-live="polite">Voice is optional</span></div><p id="voiceHelp" class="voice-help">Review the transcript against the original before analysis.</p>
+            <div class="upload-row"><label for="attachmentInput" class="upload-button">＋ Add photo, PDF, text, or audio</label><input id="attachmentInput" class="visually-hidden" type="file" multiple accept=".pdf,.txt,.md,.png,.jpg,.jpeg,.webp,.wav,.mp3,.m4a,.aac,.ogg,.flac,audio/wav,audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/flac,application/pdf,text/plain,text/markdown,image/png,image/jpeg,image/webp"><span class="upload-help">Up to 5 files · 8 MB each</span></div><div id="attachmentList" class="attachment-list" aria-live="polite"></div>
+            <div class="input-wrap"><textarea id="noticeInput" maxlength="12000" placeholder="Paste the full notice or forwarded message here… Include deadlines, eligibility, contacts, and fine print." aria-describedby="inputHelp"></textarea><div class="input-footer"><span id="inputHelp">Tip: include the source URL if the message has one.</span><span id="charCount">0 / 12,000</span></div></div>
+            <div class="form-actions"><label class="language-picker" for="outputLanguage">Proof view in <select id="outputLanguage"><option>English</option><option>Hindi</option></select></label><span class="privacy-note">◈ Submitted notice is processed for this analysis.</span><button id="analyzeBtn" class="primary-button"><span>Build my action plan</span><b>→</b></button></div><div id="errorBox" class="error-box" role="alert" hidden></div>
+          </section><aside class="lab-aside"><div class="aside-card aside-dark"><span class="aside-icon">✦</span><div class="section-kicker">YOUR OUTPUT</div><h3>Not just a summary.<br>A next step.</h3><ul><li><span>01</span>Plain-language overview</li><li><span>02</span>Dates + evidence quotes</li><li><span>03</span>Personal checklist</li><li><span>04</span>Eligibility gaps to check</li></ul><div class="aside-asterisk">✳</div></div><div class="aside-card"><span class="aside-icon aside-icon-green">✓</span><strong>Verified before suggested</strong><p>ClariClue checks if quotes exist in your notice. You still review whether they prove the detail.</p></div><div class="aside-note">Your notice is sent to Gemini when you submit it. Avoid adding passwords, bank details, or unnecessary personal data.</div></aside></div>
+          <section id="results" class="results" hidden aria-live="polite"></section>
+        </section>
 
-      <section id="results" class="results" hidden aria-live="polite"></section>
-      <section class="how-section" id="howSection">
-        <div class="section-kicker">BUILT AROUND TRUST</div><h2>Understand it. Check it. Then act.</h2>
-        <div class="how-grid">
-          <article class="how-card"><span class="how-number">01</span><div class="how-icon">✧</div><h3>Gemini organizes</h3><p>Key dates, documents, eligibility, and actions are pulled into one clear view.</p></article>
-          <article class="how-card"><span class="how-number">02</span><div class="how-icon check-icon">✓</div><h3>Quotes are checked</h3><p>We check whether each supporting quote appears in your notice. You confirm it supports the detail.</p></article>
-          <article class="how-card"><span class="how-number">03</span><div class="how-icon hand-icon">☝</div><h3>You make the call</h3><p>Review and confirm the checklist yourself. ClariClue never decides if you qualify.</p></article>
-        </div>
-      </section>
-      <footer><a class="footer-brand" href="/">clariclue</a><span>Clarity starts with the source.</span><span class="demo-pill"><i></i> {% if gemini_enabled %}GEMINI READY{% else %}DEMO PREVIEW{% endif %}</span></footer>
+        <section class="page" id="page-opportunities" data-title="Opportunity map">
+          <div class="page-intro opportunity-intro"><div><div class="section-kicker">SCHOLARBRIDGE · OPPORTUNITY MAP</div><h1>Find your <em>next opening.</em></h1><p>Explore source-linked opportunities. Always verify availability and criteria with the official organizer.</p></div><div class="map-counter"><strong id="opportunityCount">06</strong><span>PUBLIC SOURCES<br>IN THIS DEMO</span></div></div>
+          <div class="notice-bar"><span>◉</span><div><strong>Source snapshot: 10 December 2026</strong><small>Public listings can change. ClariClue does not endorse issuers or confirm current availability.</small></div><button id="refreshSources" class="text-link">↻ Reload snapshot</button></div>
+          <div class="filter-row"><div class="search-box"><span>⌕</span><input id="opportunitySearch" type="search" placeholder="Search roles, fields, or keywords…" aria-label="Search opportunities"></div><div id="categoryFilters" class="category-filters"><button class="filter-chip active" data-filter="all">All sources <span>6</span></button><button class="filter-chip" data-filter="scholarship">Scholarships</button><button class="filter-chip" data-filter="internship">Internships</button><button class="filter-chip" data-filter="competition">Competitions</button><button class="filter-chip" data-filter="public">Public notices</button><button class="filter-chip" data-filter="saved">Saved list</button></div><select id="sortOpportunities" class="sort-select" aria-label="Sort opportunities"><option value="relevant">Recommended</option><option value="deadline">Deadline soonest</option><option value="az">A to Z</option></select></div>
+          <div id="opportunityGrid" class="opportunity-grid"></div><div id="opportunityEmpty" class="empty-state" hidden><div>⌕</div><strong>No matches found</strong><p>Try a different keyword or filter.</p></div>
+          <div class="map-footer"><span>◈ Source links open the issuing organization's website</span><span>Saved opportunities stay on this device</span></div>
+        </section>
+
+        <section class="page" id="page-tasks" data-title="My action plan">
+          <div class="page-intro task-intro"><div><div class="section-kicker">YOUR PLAN · SMALL STEPS, CLEAR PROGRESS</div><h1>Make the next move <em>count.</em></h1><p>Tasks and deadlines saved from notices you’ve reviewed.</p></div><button class="primary-button" data-page="analyze"><span>Add a notice</span><b>＋</b></button></div>
+          <div class="task-summary"><div class="task-summary-main"><span class="section-kicker">YOUR PROGRESS</span><div class="progress-line"><div><strong id="progressText">0 of 0 steps done</strong><span id="progressPercent">0%</span></div><div class="progress-track"><i id="progressBar"></i></div></div></div><div class="task-summary-side"><span class="big-clock">◷</span><div><strong id="nearestDeadline">No deadlines yet</strong><small>Your next verified date</small></div></div></div>
+          <div class="task-toolbar"><div class="task-tabs"><button class="task-tab active" data-taskfilter="all">All tasks</button><button class="task-tab" data-taskfilter="open">To do</button><button class="task-tab" data-taskfilter="done">Completed</button></div><button id="clearCompleted" class="plain-button">Clear completed</button></div><div id="taskGroups" class="task-groups"></div><div id="tasksEmpty" class="empty-state task-empty"><div>☑</div><strong>Your action plan starts with one notice</strong><p>Analyze an announcement, review its evidence, then save the checklist.</p><button class="primary-button" data-page="analyze"><span>Build my first plan</span><b>→</b></button></div>
+        </section>
+
+        <section class="page" id="page-profile" data-title="My profile">
+          <div class="page-intro"><div><div class="section-kicker">YOUR SPACE · PREFERENCES</div><h1>A little context, <em>better matches.</em></h1><p>Set your audience, topics, and study profile. Details stay in this browser.</p></div></div>
+          <div class="settings-grid"><section class="panel settings-panel"><div class="panel-head"><div><span class="section-kicker">YOUR FEED</span><h2>Choose what matters</h2></div><span class="settings-icon">◈</span></div><fieldset class="settings-audience"><legend>My access</legend><label><input type="radio" name="audience" value="student" checked><span><b>Student opportunities</b><small>Scholarships, placements, internships, competitions</small></span></label><label><input type="radio" name="audience" value="general"><span><b>Community updates</b><small>Public services, transport, health and local help</small></span></label></fieldset><div class="settings-field"><label for="interestField">Study field or area of interest</label><input id="interestField" maxlength="80" placeholder="e.g. Computer Science, Pune, public transport"></div><div class="interest-title">TOPICS TO FOLLOW</div><div id="interestChoices" class="interest-choices"></div><button id="savePreferences" class="primary-button"><span>Save preferences</span><b>✓</b></button></section>
+          <section class="panel settings-panel profile-settings"><div class="panel-head"><div><span class="section-kicker">OPTIONAL MATCHING</span><h2>Student profile</h2></div><span class="settings-icon gold">✦</span></div><p class="settings-help">Compare a notice's stated criteria with details you enter. No eligibility guarantee is made.</p><div class="profile-grid settings-profile-grid"><label>Study level<select id="settingsLevel"><option value="">Choose or skip</option><option value="undergraduate">Undergraduate</option><option value="postgraduate">Postgraduate</option><option value="school">School student</option><option value="other">Other</option></select></label><label>Recognized college?<select id="settingsEnrolled"><option value="">Not sure / skip</option><option value="yes">Yes</option><option value="no">No</option></select></label><label>Course / discipline<input id="settingsCourse" maxlength="100" placeholder="Computer Science"></label><label>Graduation year<input id="settingsGraduationYear" type="number" min="2000" max="2100" placeholder="2027"></label><label>CGPA<input id="settingsCgpa" type="number" min="0" max="10" step="0.01" placeholder="7.8"></label><label>Backlogs<input id="settingsBacklogs" type="number" min="0" max="50" placeholder="0"></label><label>Previous year marks (%)<input id="settingsMarks" type="number" min="0" max="100" step="0.1" placeholder="76"></label><label>Family income (₹ / year)<input id="settingsIncome" type="number" min="0" step="1000" placeholder="Optional"></label><label>Skills<input id="settingsSkills" maxlength="200" placeholder="Python, design"></label><label>Preferred location<input id="settingsLocation" maxlength="100" placeholder="Pune"></label></div><button id="saveStudentProfile" class="secondary-action">Save student profile <span>→</span></button></section></div>
+          <section class="danger-zone"><div><strong>Sign out of ClariClue</strong><span>Your saved notices remain on this device unless you clear local data.</span></div><button id="logoutBtn" class="secondary-action">Sign out <span>↗</span></button></section>
+        </section>
+        <footer class="app-footer"><span>ClariClue <b>·</b> Clarity starts with the source.</span><span>Always confirm details with the original notice.</span><span class="footer-version">GEMINI LIFE BRIDGE</span></footer>
+      </div>
     </main>
   </div>
-  <div id="toast" class="toast" role="status"></div>
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
-</body>
-</html>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='app.js', v='3') }}"></script>
+</body></html>
+
+

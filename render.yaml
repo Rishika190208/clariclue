@@ -1,4 +1,4 @@
-services:
+﻿services:
   - type: web
     name: clariclue
     runtime: python
@@ -11,3 +11,9 @@ services:
         value: gemini-3.1-flash-lite
       - key: GEMINI_API_KEY
         sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: CLARICLUE_DB_PATH
+        value: /tmp/clariclue.sqlite3

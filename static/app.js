@@ -1,241 +1,76 @@
-const input = document.getElementById('noticeInput');
-const count = document.getElementById('charCount');
-const sampleBtn = document.getElementById('sampleBtn');
-const analyzeBtn = document.getElementById('analyzeBtn');
-const errorBox = document.getElementById('errorBox');
-const results = document.getElementById('results');
-const toast = document.getElementById('toast');
-const studentProfile = document.getElementById('studentProfile');
-const voiceBtn = document.getElementById('voiceBtn');
-const voiceStatus = document.getElementById('voiceStatus');
-let mode = 'student';
-let toastTimer;
+﻿const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const authView = $('#authView'), appView = $('#appView'), toast = $('#toast');
+const input = $('#noticeInput'), analyzeBtn = $('#analyzeBtn'), results = $('#results'), errorBox = $('#errorBox');
+let user = null, authMode = 'login', mode = 'student', toastTimer, taskFilter = 'all', oppFilter = 'all';
+const k = key => `clariclue:${user?.email || 'guest'}:${key}`;
+const read = (key, fallback) => { try { const value = JSON.parse(localStorage.getItem(k(key))); return value ?? fallback; } catch (_) { return fallback; } };
+const write = (key, value) => { try { localStorage.setItem(k(key), JSON.stringify(value)); } catch (_) { showToast('Browser storage is unavailable.'); } };
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showToast(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2600);}
+async function api(url, options={}) { const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}}); const data=await response.json(); if(!response.ok) throw new Error(data.error||'Something went wrong.'); return data; }
+async function checkSession(){try{const state=await api('/api/auth/session');if(state.authenticated){user=state.user;enterApp();}else showAuth();}catch(_){showAuth();}}
+function showAuth(){authView.hidden=false;appView.hidden=true;$('#authConfigNote').hidden=false;}
+function setAuthMode(next){authMode=next;const register=next==='register';$('#authTitle').textContent=register?'Create your account':'Welcome back';$('#authSubtitle').textContent=register?'Set up your private clarity desk.':'Sign in to pick up where you left off.';$('#nameField').hidden=!register;$('#authName').required=register;$('#authPassword').autocomplete=register?'new-password':'current-password';$('#authSubmit').innerHTML=register?'Create account <span>→</span>':'Sign in <span>→</span>';$('#authSwitchText').textContent=register?'Already have an account?':'New to ClariClue?';$('#authSwitch').textContent=register?'Sign in':'Create an account';$('#authError').hidden=true;}
+$('#authSwitch').addEventListener('click',()=>setAuthMode(authMode==='login'?'register':'login'));
+$('#authForm').addEventListener('submit',async e=>{e.preventDefault();const error=$('#authError'),button=$('#authSubmit');error.hidden=true;button.disabled=true;button.textContent=authMode==='register'?'Creating account…':'Signing in…';try{const data=await api(`/api/auth/${authMode}`,{method:'POST',body:JSON.stringify({name:$('#authName').value,email:$('#authEmail').value,password:$('#authPassword').value})});user=data.user;$('#authPassword').value='';enterApp();}catch(err){error.textContent=err.message;error.hidden=false;}finally{button.disabled=false;button.innerHTML=authMode==='register'?'Create account <span>→</span>':'Sign in <span>→</span>';}});
+function enterApp(){authView.hidden=true;appView.hidden=false;const name=user.name.split(/\s+/)[0];$('#todayLabel').textContent=new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'short'}).format(new Date()).toUpperCase()+' · YOUR CLARITY DESK';$('#welcomeName').textContent=name;$('#sidebarName').textContent=user.name;$('#sidebarEmail').textContent=user.email;$('#avatarInitial').textContent=name[0].toUpperCase();$('#topAvatar').textContent=name[0].toUpperCase();restoreProfile();mode=preferences().audience||'student';$$('.mode-card').forEach(c=>{const active=c.dataset.mode===mode;c.classList.toggle('active',active);c.setAttribute('aria-pressed',String(active));});$('#studentProfile').hidden=mode!=='student';renderAll();goPage(location.hash.slice(1)||'dashboard',false);}
+async function logout(){await api('/api/auth/logout',{method:'POST',body:'{}'}).catch(()=>{});user=null;authView.hidden=false;appView.hidden=true;setAuthMode('login');$('#authForm').reset();}
+$('#logoutBtn').addEventListener('click',logout);$('#profileMenu').addEventListener('click',()=>goPage('profile'));$('#topAvatar').addEventListener('click',()=>goPage('profile'));
+const pageNames={dashboard:'Overview',analyze:'Notice lab',opportunities:'Opportunity map',tasks:'My action plan',profile:'My profile'};
+function goPage(name,update=true){if(!pageNames[name])name='dashboard';$$('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('#crumbTitle').textContent=pageNames[name];$('#sidebar').classList.remove('open');if(update)history.replaceState(null,'',`#${name}`);window.scrollTo({top:0,behavior:'smooth'});}
+document.addEventListener('click',e=>{const button=e.target.closest('[data-page]');if(button)goPage(button.dataset.page);const nav=e.target.closest('.nav-item');if(nav)goPage(nav.dataset.page);});
+$('#mobileMenu').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));document.addEventListener('click',e=>{if(innerWidth<=820&&!e.target.closest('#sidebar')&&!e.target.closest('#mobileMenu'))$('#sidebar').classList.remove('open');});
+window.addEventListener('hashchange',()=>goPage(location.hash.slice(1),false));
+const interests={student:[['scholarships','Scholarships & fee support'],['placements','Campus placements'],['internships','Internships'],['competitions','Competitions & hackathons'],['fellowships','Fellowships & training']],general:[['services','Public services & forms'],['transport','Transport & local notices'],['community','Community events & support'],['health','Health and welfare'],['education','Education & training']]};
+function renderInterests(audience,selected=[]){const box=$('#interestChoices');box.replaceChildren();interests[audience].forEach(([value,label])=>{const l=document.createElement('label'),i=document.createElement('input'),s=document.createElement('span');i.type='checkbox';i.value=value;i.checked=selected.includes(value);s.textContent=label;l.append(i,s);box.append(l);});}
+function preferences(){return read('preferences',{audience:'student',interests:[],field:''});}
+function profile(){return read('profile',{});}
+function restoreProfile(){const pref=preferences(),p=profile();document.querySelector(`input[name="audience"][value="${pref.audience}"]`).checked=true;renderInterests(pref.audience,pref.interests);$('#interestField').value=pref.field||'';const map={Level:'education_level',Enrolled:'enrolled',Course:'course',GraduationYear:'graduation_year',Cgpa:'cgpa',Backlogs:'backlogs',Marks:'marks',Income:'family_income',Skills:'skills',Location:'location'};Object.entries(map).forEach(([id,key])=>{const el=$(`#settings${id}`);if(el)el.value=p[key]??'';});}
+$$('input[name="audience"]').forEach(r=>r.addEventListener('change',()=>renderInterests(r.value)));
+$('#savePreferences').addEventListener('click',()=>{const audience=$('input[name="audience"]:checked').value;write('preferences',{audience,interests:$$('#interestChoices input:checked').map(x=>x.value),field:$('#interestField').value.trim()});showToast('Your feed preferences are saved on this device.');});
+function readProfileForm(){return {education_level:$('#settingsLevel').value,enrolled:$('#settingsEnrolled').value,course:$('#settingsCourse').value.trim(),graduation_year:$('#settingsGraduationYear').value,cgpa:$('#settingsCgpa').value,backlogs:$('#settingsBacklogs').value,marks:$('#settingsMarks').value,family_income:$('#settingsIncome').value,skills:$('#settingsSkills').value.trim(),location:$('#settingsLocation').value.trim()};}
+function saveProfile(){write('profile',readProfileForm());showToast('Student profile saved on this device.');}
+$('#saveStudentProfile').addEventListener('click',saveProfile);
+$('#loadProfile').addEventListener('click',()=>{const p=profile(),map={profileLevel:'education_level',profileEnrolled:'enrolled',profileCourse:'course',profileGraduationYear:'graduation_year',profileCgpa:'cgpa',profileBacklogs:'backlogs',profileMarks:'marks',profileIncome:'family_income',profileSkills:'skills',profileLocation:'location'};Object.entries(map).forEach(([id,key])=>{$(`#${id}`).value=p[key]??'';});showToast('Your saved details are ready to compare.');});
+const notices=[
+{id:'ishan',type:'scholarship',title:'Ishan Uday Scholarship · 2026–27',org:'National Scholarship Portal',deadline:'31 Dec 2026',date:'2026-12-31',status:'Applications listed open',color:'gold',summary:'Special scholarship scheme for students from the North Eastern Region. The portal lists the student application date separately from later verification stages.',source:'https://scholarships.gov.in/All-Scholarships',text:'scholarship update from portal - copied with line breaks\nAcademic year 2026-27\nIshan Uday Special Scholarship Scheme for NER (Merit Based Scheme)\nOpen from: 16-09-2026\nStudent application open till: 31-12-2026\nDefective application verification till: 15-01-2027\nInstitute verification till: 15-01-2027\nDNO/SNO/MNO verification till: 31-01-2027\n\nThe dates above are separate stages. Student application date is not the same as verification dates. Check scheme eligibility and current status on the official portal.'},
+{id:'ncs',type:'internship',title:'MCC Dehradun Online Job Fair',org:'National Career Service',deadline:'15 Dec 2026',date:'2026-12-15',status:'Jobseeker dates listed',color:'blue',summary:'NCS listing shows jobseeker participation from 9–15 December 2026. Role and employer details are on the official listing; check the current page before applying.',source:'https://ncs.gov.in/job-fair-list',text:'Forwarded notice: MCC Dehradun Online Job Fair. Jobseeker participation dates are 9 Dec to 15 Dec 2026. Employer participation was 7 to 8 Dec. Location Dehradun, Uttarakhand. The listing does not include the full role details, check the NCS page.'},
+{id:'aicte',type:'internship',title:'National Internship Portal listings',org:'AICTE National Internship Portal',deadline:'Check individual listing',date:'',status:'Multiple programmes listed',color:'green',summary:'The portal lists examples such as TULIP, CPWD, PRATIBHA, and Maharashtra internship programmes. Each opportunity has its own criteria and dates.',source:'https://internship.aicte-india.org/internships',text:'CURRENT PROGRAMME EXAMPLES LISTED\n- TULIP: Urban Learning Internship Programme (MoHUA)\n- CPWD internships: civil, electrical, mechanical and architecture work\n- PRATIBHA: Rural Development internship\n- Government of Maharashtra internship programme\n\nThe portal lists internships from government departments and other organisations. This excerpt does not contain individual vacancy dates or eligibility; open the listing and verify each posting.'},
+{id:'design',type:'competition',title:'Design for Bharat 2027',org:'My Bharat · Government of India',deadline:'20 Dec 2026*',date:'2026-12-20',status:'Track dates differ',color:'purple',summary:'The page describes an Open Challenge and Graduation Project Challenge for youth aged 18–29. The Open Challenge date has passed; verify the remaining track and current registration details.',source:'https://mybharat.gov.in/pages/design-for-bharat',text:'Design for Bharat 2027 - copied from My Bharat page\nWho: youth aged 18-29\nTwo challenges: Open Challenge and Graduation Project Challenge\nOpen Challenge: product design solutions; page timeline lists submission date Oct 31 2026 (this date has passed)\nGraduation Project Challenge: final submission of exhibition collateral Dec 20 2026\nTeam size: up to 3 members (per FAQ)\n\nIMPORTANT: the page has separate tracks and dates. Verify which track and deadline applies before relying on a date.'},
+{id:'mumbai',type:'public',title:'Mumbai Traffic Notice 244 · Sakinaka',org:'Mumbai Traffic Police',deadline:'Till next order',date:'',status:'Road diversion notice',color:'orange',summary:'Public notice list describes a road closure/diversion in Sakinaka Traffic Division. The short listing is incomplete; open the original PDF for exact roads and directions.',source:'https://mtperp.mahatrafficechallan.gov.in/PublicNotice.htm',text:'Notification No. 244 / DCP / East / Traffic / Temp / 2026\nDate shown: 03/12/2026\nSubject: Road Closed and Road Diversion\nArea: Sakinaka Traffic Division, Mumbai\nValidity shown on list: Till Next Order\n\nThis list entry is abbreviated. Use the original attached PDF for exact roads, directions and conditions. Do not rely on this short extract for route planning.'},
+{id:'msme',type:'competition',title:'Skill-Based Ideas Competition 2026',org:'MSME Technology Centre',deadline:'Closed · 13 Nov 2026',date:'2026-11-13',status:'Closed · for testing status checks',color:'orange',summary:'A real public competition notice showing a past deadline. Useful for demonstrating deadline rescue and status extraction; it is not open for submissions.',source:'https://msmetcerp.cttc.gov.in/competitions/skill-based-awareness-ideas-innovation-competition-2026',text:'Skill-Based Awareness Ideas & Innovation Competition 2026\nOrganization: MSME Technology Centre, Office of DC MSME, Ministry of MSME\nTheme: Think Beyond Textbooks - Discover Skills, Create Opportunities\nOpen to: students, teachers, parents, professionals, institutions and interested individuals\nSubmission deadline: 13 Nov 2026, 08:00 PM (CLOSED)\nResult declaration: to be announced\n\nThe page says submissions are closed and assessment is underway. Use this to demonstrate deadline/status extraction, not as an open opportunity.'}
+];
+let savedOpps=read('opps',[]);
+function renderOpportunities(){const q=$('#opportunitySearch').value.trim().toLowerCase(),sort=$('#sortOpportunities').value;let list=notices.filter(n=>(oppFilter==='all'||(oppFilter==='saved'?savedOpps.includes(n.id):n.type===oppFilter))&&(!q||`${n.title} ${n.org} ${n.summary} ${n.type}`.toLowerCase().includes(q)));if(sort==='az')list.sort((a,b)=>a.title.localeCompare(b.title));if(sort==='deadline')list.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));$('#opportunityGrid').innerHTML=list.map(n=>`<article class="opportunity-card"><div class="opp-accent ${n.color}"></div><div class="opp-body"><div class="opp-top"><span class="opp-category">${esc(n.type)}</span><button class="opp-save ${savedOpps.includes(n.id)?'saved':''}" data-saveopp="${n.id}" title="Save opportunity">${savedOpps.includes(n.id)?'♥':'♡'}</button></div><h3>${esc(n.title)}</h3><div class="opp-org">${esc(n.org)}</div><p class="opp-summary">${esc(n.summary)}</p><div class="opp-meta"><div class="opp-deadline"><small>DATE / DEADLINE</small>${esc(n.deadline)}</div><span class="opp-status">${esc(n.status)}</span></div><div class="opp-actions"><button class="opp-analyze" data-analyzeopp="${n.id}">Turn into a plan →</button><a class="opp-source" href="${esc(n.source)}" target="_blank" rel="noopener noreferrer">Official source ↗</a></div></div></article>`).join('');$('#opportunityEmpty').hidden=list.length>0;$('#opportunityCount').textContent=String(notices.length).padStart(2,'0');}
+$('#opportunitySearch').addEventListener('input',renderOpportunities);$('#sortOpportunities').addEventListener('change',renderOpportunities);$('#refreshSources').addEventListener('click',()=>{renderOpportunities();showToast('Showing the 10 Dec source snapshot. Open official sources for updates.');});
+$('#categoryFilters').addEventListener('click',e=>{const chip=e.target.closest('[data-filter]');if(!chip)return;oppFilter=chip.dataset.filter;$$('.filter-chip').forEach(x=>x.classList.toggle('active',x===chip));renderOpportunities();});
+document.addEventListener('click',e=>{const save=e.target.closest('[data-saveopp]');if(save){const id=save.dataset.saveopp;savedOpps=savedOpps.includes(id)?savedOpps.filter(x=>x!==id):[...savedOpps,id];write('opps',savedOpps);renderOpportunities();showToast(savedOpps.includes(id)?'Saved to your opportunity list.':'Removed from saved list.');}const run=e.target.closest('[data-analyzeopp]');if(run){const item=notices.find(n=>n.id===run.dataset.analyzeopp);if(item){goPage('analyze');$('#studentProfile').hidden=item.type==='public';mode=item.type==='public'?'general':'student';$$('.mode-card').forEach(c=>{const active=c.dataset.mode===mode;c.classList.toggle('active',active);c.setAttribute('aria-pressed',String(active));});input.value=item.text;input.dispatchEvent(new Event('input'));attachmentInput.value='';$('#attachmentList').textContent='';showToast('Source snapshot loaded. Verify the official page before relying on it.');input.focus();}}});
+$('#notificationBtn').addEventListener('click',async()=>{if(!('Notification'in window)){showToast('This browser does not support desktop notifications.');return;}const permission=await Notification.requestPermission();if(permission==='granted'){new Notification('ClariClue reminders enabled',{body:'This browser can now show deadline reminders from your saved action plan.'});showToast('Deadline nudges enabled while ClariClue is open.');checkDeadlineNudges();}else showToast('Notifications are blocked in browser settings.');});
+let recognition=null,voiceBase='';const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SpeechRecognition){$('#voiceBtn').disabled=true;$('#voiceStatus').textContent='Voice capture is not supported here. Paste or upload the notice instead.';}else{recognition=new SpeechRecognition();recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;$('#voiceBtn').addEventListener('click',()=>{if($('#voiceBtn').dataset.listening==='true'){recognition.stop();return;}voiceBase=input.value.trim();recognition.lang=$('#voiceLanguage').value;try{recognition.start();}catch(_){$('#voiceStatus').textContent='Could not start voice. Try again or paste the notice.';}});recognition.onstart=()=>{$('#voiceBtn').dataset.listening='true';$('#voiceBtn').innerHTML='■ Stop voice capture';$('#voiceStatus').textContent='Listening… speak clearly, then stop and review.';};recognition.onresult=e=>{const parts=[];for(let i=0;i<e.results.length;i++)if(e.results[i].isFinal)parts.push(e.results[i][0].transcript);input.value=[voiceBase,parts.join(' ')].filter(Boolean).join('\n');input.dispatchEvent(new Event('input'));$('#voiceStatus').textContent='Transcript captured. Review against the source notice.';};recognition.onerror=e=>{$('#voiceStatus').textContent=e.error==='not-allowed'?'Microphone access was blocked.':e.error==='network'?'Browser speech service is unavailable.':'Voice capture stopped. Review any transcript.';};recognition.onend=()=>{$('#voiceBtn').dataset.listening='false';$('#voiceBtn').innerHTML='<span>◉</span> Start voice capture';};}
+const attachmentInput=$('#attachmentInput'),attachmentList=$('#attachmentList');attachmentInput.addEventListener('change',()=>{const files=[...attachmentInput.files],total=files.reduce((a,f)=>a+f.size,0);if(files.length>5||files.some(f=>f.size>8*1024*1024)||total>14*1024*1024){attachmentInput.value='';attachmentList.textContent='Choose up to 5 files (8 MB each, 14 MB total).';return;}attachmentList.replaceChildren(...files.map(f=>{const s=document.createElement('span');s.className='attachment-chip';s.textContent=`${f.name} · ${(f.size/1048576).toFixed(1)} MB`;return s;}));});
+input.addEventListener('input',()=>{$('#charCount').textContent=`${input.value.length.toLocaleString()} / 12,000`;errorBox.hidden=true;});analyzeBtn.addEventListener('click',analyzeNotice);input.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')analyzeNotice();});
+$$('.mode-card').forEach(card=>card.addEventListener('click',()=>{mode=card.dataset.mode;$$('.mode-card').forEach(c=>{const active=c===card;c.classList.toggle('active',active);c.setAttribute('aria-pressed',String(active));});$('#studentProfile').hidden=mode!=='student';}));
+async function analyzeNotice(){errorBox.hidden=true;results.hidden=true;if(input.value.trim().length<40&&!attachmentInput.files.length){errorBox.textContent='Paste, dictate, or attach the full notice so its details can be checked.';errorBox.hidden=false;input.focus();return;}analyzeBtn.disabled=true;analyzeBtn.querySelector('span').textContent='Reading the notice…';const p=profile(),profileData={education_level:$('#profileLevel').value||p.education_level||'',enrolled:$('#profileEnrolled').value||p.enrolled||'',course:$('#profileCourse').value||p.course||'',graduation_year:$('#profileGraduationYear').value||p.graduation_year||'',cgpa:$('#profileCgpa').value||p.cgpa||'',backlogs:$('#profileBacklogs').value||p.backlogs||'',skills:$('#profileSkills').value||p.skills||'',location:$('#profileLocation').value||p.location||'',marks:$('#profileMarks').value||p.marks||'',family_income:$('#profileIncome').value||p.family_income||''};try{const files=[...attachmentInput.files];let body,headers={};if(files.length){body=new FormData();body.append('notice',input.value);body.append('mode',mode);body.append('language',$('#outputLanguage').value);body.append('profile',JSON.stringify(profileData));files.forEach(f=>body.append('files',f,f.name));}else{headers['Content-Type']='application/json';body=JSON.stringify({notice:input.value,mode,language:$('#outputLanguage').value,profile:profileData});}const response=await fetch('/api/analyze',{method:'POST',body,headers,credentials:'same-origin'}),data=await response.json();if(!response.ok)throw Error(data.error||'Could not analyze this notice.');renderResults(data,input.value);results.hidden=false;results.scrollIntoView({behavior:'smooth',block:'start'});}catch(err){errorBox.textContent=err.message;errorBox.hidden=false;}finally{analyzeBtn.disabled=false;analyzeBtn.querySelector('span').textContent='Build my action plan';}}
+function renderResults(data,source){const facts=Array.isArray(data.facts)?data.facts:[],checklist=Array.isArray(data.checklist)?data.checklist:[],supported=facts.length>0&&facts.every(f=>f.supported),id=`r${Date.now()}`;const factCards=[['Deadline',data.deadline||'Not stated'],['For',data.audience||'Not stated'],['Contact',data.contact||'Not stated']].map(([a,b])=>`<div class="fact-card"><div class="fact-label">${esc(a)}</div><div class="fact-value">${esc(b)}</div></div>`).join('');const evidence=facts.map(f=>`<article class="evidence-card"><div class="evidence-head"><span class="evidence-type">${esc(f.kind||'detail')}</span><span class="evidence-state ${f.supported?'':'unsupported'}">${f.supported?'Quote found':'Needs review'}</span></div><div class="evidence-statement">${esc(f.statement)}</div><div class="quote-label">Original evidence</div><div class="evidence-quote ${f.supported?'':'unsupported'}">${f.evidence?'“'+esc(f.evidence)+'”':'No supporting quote provided.'}</div></article>`).join('')||'<p class="result-summary">No quotes returned. Treat details as unverified.</p>';const fit=data.mode==='student'?renderFit(data.fit):'';const checklistHtml=checklist.map((item,i)=>`<label class="check-row"><input type="checkbox" class="result-task-check" data-index="${i}"><span>${esc(item)}</span></label>`).join('')||'<p class="result-summary">No checklist extracted. Review the source notice.</p>';const deadline=renderDeadline(data);const warning=data.caution?`<div class="demo-banner">${esc(data.caution)}</div>`:'';results.innerHTML=`<div class="result-top"><div><div class="result-kicker">${data.mode==='student'?'SCHOLARBRIDGE · STUDENT MODE':'CLARICLUE · COMMUNITY MODE'}</div><h2 class="result-title">${esc(data.title||'Notice summary')}</h2><p class="result-summary">${esc(data.summary||'')}</p></div><span class="status-pill ${supported?'':'review'}">${supported?'Quotes matched':'Review details'}</span></div>${warning}${data.source_note?`<div class="demo-banner">${esc(data.source_note)}</div>`:''}${deadline}<div class="result-facts">${factCards}</div>${fit}<div class="result-columns"><section><h3>Your next-step checklist</h3><div class="checklist">${checklistHtml}</div></section><section><h3>Bilingual proof view</h3><p class="section-note">The original evidence quote stays visible. Review each pairing yourself.</p><div class="evidence-list">${evidence}</div></section></div><div class="confirm-row"><label class="confirm-label"><input type="checkbox" id="confirmReview"><span>I reviewed the original notice and checked that the quotes support these details.</span></label><button id="savePlanBtn" class="save-result-button" disabled>Review first to save</button><button id="confirmButton" class="confirm-button" disabled>Confirm review</button></div><div id="confirmedMessage" class="confirmed-message" hidden>Checklist confirmed by you. Keep the original notice for reference.</div>`;
+results.dataset.resultId=id;results.dataset.notice=source;$('#confirmReview').addEventListener('change',e=>{$('#confirmButton').disabled=!e.target.checked;$('#confirmButton').classList.toggle('ready',e.target.checked);$('#savePlanBtn').disabled=!e.target.checked;$('#savePlanBtn').textContent=e.target.checked?'Save action plan':'Review first to save';});$('#confirmButton').addEventListener('click',()=>{$('#confirmedMessage').hidden=false;$('#confirmButton').textContent='Reviewed ✓';showToast('Review confirmation saved for this result.');});$('#savePlanBtn').addEventListener('click',()=>savePlan(data,source,id));const cal=$('#calendarButton');if(cal)cal.addEventListener('click',()=>downloadCalendar(data));const history=read('history',[]),historyFacts=data.facts||[],entry={title:data.title||'Notice summary',mode:data.mode,at:new Date().toISOString(),coverage:historyFacts.length?Math.round(100*historyFacts.filter(f=>f.supported).length/historyFacts.length):0};history.unshift(entry);write('history',history.slice(0,30));renderAll();}
+function renderDeadline(data){if(!data.deadline_verified||!data.deadline_iso)return '<div class="deadline-card deadline-review"><div><span class="deadline-label">DEADLINE RESCUE · NEEDS REVIEW</span><strong>'+esc(data.deadline||'No date found')+'</strong><small>Date needs a matching source quote before a reminder can be created.</small></div></div>';const due=new Date(data.deadline_iso+'T00:00:00'),today=new Date();today.setHours(0,0,0,0);const days=Math.round((due-today)/86400000),message=days<0?'This date has passed.':days===0?'Date is today.':`${days} days left to prepare.`;return `<div class="deadline-card"><div><span class="deadline-label">DEADLINE RESCUE · QUOTE MATCHED</span><strong>${esc(data.deadline)}</strong><small>${message} Confirm the original notice before acting.</small></div><div class="deadline-action"><span class="days-chip">${days<0?'PAST':days===0?'TODAY':`${days} DAYS`}</span><button id="calendarButton" class="calendar-button">Add reminder</button></div></div>`;}
+function renderFit(fit){if(!fit||!Array.isArray(fit.criteria)||!fit.criteria.length)return '<section class="fit-section"><div class="fit-heading"><div><span class="deadline-label">STUDENT OPPORTUNITY FIT</span><h3>No structured criteria found</h3><p class="section-note">Check the notice manually. ClariClue will not guess eligibility rules.</p></div></div></section>';const labels={match:'Matches entered info',not_match:'Does not match',need_info:'Need more information',review:'Needs review'};const rows=fit.criteria.map(item=>{const state=item.supported?(labels[item.status]||labels.review):labels.review,cls=item.status==='match'&&item.supported?'fit-match':item.status==='not_match'&&item.supported?'fit-no':'fit-unknown';return `<div class="fit-row"><div><strong>${esc(item.label||'Requirement')}</strong><small>${esc(item.evidence?'Notice: “'+item.evidence+'”':'No supporting quote found.')}</small></div><span class="fit-state ${cls}">${esc(state)}</span></div>`;}).join(''),missing=fit.criteria.filter(x=>x.status==='need_info').map(x=>x.label);return `<section class="fit-section"><div class="fit-heading"><div><span class="deadline-label">STUDENT OPPORTUNITY FIT</span><h3>Compare your details with the notice</h3><p class="section-note">${(fit.counts?.match||0)} match · ${(fit.counts?.not_match||0)} do not match · ${(fit.counts?.need_info||0)} need info</p></div><span class="fit-disclaimer">Not an eligibility decision</span></div><div>${rows}</div><div class="missing-info"><strong>Missing info finder</strong><span>${missing.length?'Check or provide: '+missing.map(esc).join('; ')+'.':'No profile fields missing. Verify the requirements against your own records.'}</span></div></section>`;}
+function savePlan(data,source,id){const plans=read('plans',[]),old=plans.findIndex(x=>x.id===id);const plan={id,title:data.title||'Notice action plan',summary:data.summary||'',mode:data.mode||mode,deadline:data.deadline_verified?data.deadline:'',deadline_iso:data.deadline_verified?data.deadline_iso:'',saved_at:new Date().toISOString(),source,checklist:(data.checklist||[]).map(text=>({text,done:false}))};if(old>=0)plans[old]=plan;else plans.unshift(plan);write('plans',plans);renderAll();showToast('Action plan saved to this device.');$('#savePlanBtn').textContent='Saved ✓';}
+function renderDashboard(){const plans=read('plans',[]),history=read('history',[]);$('#statAnalyzed').textContent=String(history.length);const tasks=plans.flatMap(p=>p.checklist),open=tasks.filter(t=>!t.done).length;$('#statTasks').textContent=String(open);const today=new Date().toISOString().slice(0,10),upcoming=plans.filter(p=>p.deadline_iso&&p.deadline_iso>=today).sort((a,b)=>a.deadline_iso.localeCompare(b.deadline_iso));$('#statUpcoming').textContent=String(upcoming.length);$('#statVerified').textContent=history.length?`${Math.round(100*history.reduce((s,h)=>s+(h.coverage||0),0)/history.length)}%`:'—';$('#taskNavCount').textContent=String(open);$('#taskNavCount').hidden=!open;$('#upcomingList').innerHTML=upcoming.length?upcoming.slice(0,3).map(p=>{const date=new Date(p.deadline_iso+'T00:00:00');const days=Math.ceil((date-new Date(new Date().toDateString()))/86400000);return `<div class="deadline-row"><div class="deadline-date"><b>${date.getDate()}</b><small>${date.toLocaleString('en',{month:'short'}).toUpperCase()}</small></div><div class="deadline-copy"><strong>${esc(p.title)}</strong><small>${esc(p.deadline)} · ${days} day${days===1?'':'s'} left</small></div><span class="deadline-tag">VERIFIED QUOTE</span></div>`;}).join(''):'<div class="empty-state"><div>◷</div><strong>Your deadlines will show up here</strong><p>Analyze a notice and save its verified date to build your action plan.</p><button data-page="analyze" class="subtle-button">Start with a notice</button></div>';$('#recentList').innerHTML=history.length?history.slice(0,4).map(h=>`<div class="recent-row"><span class="recent-icon">✳</span><span class="recent-copy"><strong>${esc(h.title)}</strong><small>${new Date(h.at).toLocaleDateString()} · ${h.mode==='student'?'ScholarBridge':'Community'}</small></span><span class="recent-proof">${h.coverage}% QUOTES</span></div>`).join(''):'<div class="empty-state compact"><div>✳</div><strong>Nothing here yet</strong><p>Your analyzed notices appear here. Saved only in this browser.</p></div>';}
+function renderTasks(){const plans=read('plans',[]),all=plans.flatMap(p=>p.checklist.map((t,i)=>({plan:p,index:i,...t}))),shown=all.filter(t=>taskFilter==='all'||(taskFilter==='done'?t.done:!t.done));const open=all.filter(t=>!t.done).length,done=all.length-open,pct=all.length?Math.round(done/all.length*100):0;$('#progressText').textContent=`${done} of ${all.length} steps done`,$('#progressPercent').textContent=`${pct}%`,$('#progressBar').style.width=`${pct}%`;const nearest=plans.filter(p=>p.deadline_iso&&p.deadline_iso>=new Date().toISOString().slice(0,10)).sort((a,b)=>a.deadline_iso.localeCompare(b.deadline_iso))[0];$('#nearestDeadline').textContent=nearest?`${nearest.title} · ${nearest.deadline}`:'No deadlines yet';$('#taskGroups').innerHTML=plans.map(plan=>{const entries=shown.filter(t=>t.plan.id===plan.id);if(!entries.length)return '';return `<section class="task-group"><header class="task-group-head"><div><span class="group-icon">${plan.mode==='student'?'✦':'⌂'}</span><span><strong>${esc(plan.title)}</strong><br><small>${plan.checklist.filter(t=>t.done).length} / ${plan.checklist.length} complete${plan.deadline?` · ${esc(plan.deadline)}`:''}</small></span></div><span class="deadline-tag">${plan.mode==='student'?'SCHOLARBRIDGE':'COMMUNITY'}</span></header>${entries.map(t=>`<div class="task-row ${t.done?'done':''}"><input type="checkbox" data-task="${esc(plan.id)}:${t.index}" ${t.done?'checked':''} aria-label="Mark task done"><label>${esc(t.text)}</label><span class="task-origin">From notice</span></div>`).join('')}</section>`;}).join('');$('#tasksEmpty').hidden=all.length>0;$('#taskGroups').hidden=all.length===0;}
+function renderAll(){renderOpportunities();renderDashboard();renderTasks();checkDeadlineNudges();}
+$$('.task-tab').forEach(b=>b.addEventListener('click',()=>{taskFilter=b.dataset.taskfilter;$$('.task-tab').forEach(x=>x.classList.toggle('active',x===b));renderTasks();}));
+$('#taskGroups').addEventListener('change',e=>{const input=e.target.closest('[data-task]');if(!input)return;const [id,index]=input.dataset.task.split(':'),plans=read('plans',[]),plan=plans.find(p=>p.id===id);if(plan&&plan.checklist[index]){plan.checklist[index].done=input.checked;write('plans',plans);renderAll();}});
+$('#clearCompleted').addEventListener('click',()=>{const plans=read('plans',[]);plans.forEach(p=>p.checklist=p.checklist.filter(t=>!t.done));const keep=plans.filter(p=>p.checklist.length);write('plans',keep);renderAll();showToast('Completed steps cleared from your action plan.');});
+function downloadCalendar(data){const start=data.deadline_iso.replaceAll('-',''),dt=new Date(data.deadline_iso+'T00:00:00');dt.setDate(dt.getDate()+1);const end=`${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}`,title=String(data.title||'ClariClue deadline').replace(/[\r\n\\,;]/g,' '),ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ClariClue//Deadline Rescue//EN\r\nBEGIN:VEVENT\r\nUID:${Date.now()}@clariclue\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}\r\nDTSTART;VALUE=DATE:${start}\r\nDTEND;VALUE=DATE:${end}\r\nSUMMARY:${title}\r\nDESCRIPTION:Confirm the date with the original notice.\\nClariClue reminder.\r\nBEGIN:VALARM\r\nTRIGGER:-P1D\r\nACTION:DISPLAY\r\nDESCRIPTION:ClariClue deadline is tomorrow.\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='clariclue-deadline.ics';a.click();URL.revokeObjectURL(url);showToast('Calendar reminder downloaded.');}
+checkSession();
 
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recognition = null;
-let voiceBaseText = '';
 
-if (!SpeechRecognition) {
-  voiceBtn.disabled = true;
-  voiceStatus.textContent = 'Voice input is not supported in this browser. Paste or type the notice instead.';
-} else {
-  recognition = new SpeechRecognition();
-  recognition.continuous = true;
-  recognition.interimResults = true;
-  recognition.maxAlternatives = 1;
-  voiceBtn.addEventListener('click', () => {
-    if (voiceBtn.dataset.listening === 'true') {
-      recognition.stop();
-      return;
-    }
-    voiceBaseText = input.value.trim();
-    recognition.lang = document.getElementById('voiceLanguage').value;
-    try {
-      recognition.start();
-    } catch (error) {
-      voiceStatus.textContent = 'Voice input could not start. Try again or paste the notice.';
-    }
-  });
-  recognition.onstart = () => {
-    voiceBtn.dataset.listening = 'true';
-    voiceBtn.textContent = '■ Stop voice input';
-    voiceStatus.textContent = 'Listening. Speak the notice, then stop to review the transcript.';
-  };
-  recognition.onresult = event => {
-    const finalParts = [];
-    const interimParts = [];
-    for (let i = 0; i < event.results.length; i += 1) {
-      const part = event.results[i][0].transcript.trim();
-      if (event.results[i].isFinal) finalParts.push(part);
-      else interimParts.push(part);
-    }
-    const finalText = finalParts.join(' ');
-    input.value = [voiceBaseText, finalText].filter(Boolean).join('\n');
-    input.dispatchEvent(new Event('input'));
-    voiceStatus.textContent = interimParts.length
-      ? 'Listening: ' + interimParts.join(' ')
-      : 'Transcript captured. Stop and review it against the original notice.';
-  };
-  recognition.onerror = event => {
-    const messages = {
-      'not-allowed': 'Microphone access was blocked. Allow it in browser settings or paste the notice.',
-      'no-speech': 'No speech was detected. Try again or paste the notice.',
-      'network': 'The browser speech service is unavailable. Paste the notice instead.'
-    };
-    voiceStatus.textContent = messages[event.error] || 'Voice input stopped. Review any captured transcript.';
-  };
-  recognition.onend = () => {
-    voiceBtn.dataset.listening = 'false';
-    voiceBtn.textContent = '🎙 Start voice input';
-    if (input.value.trim()) voiceStatus.textContent = 'Voice transcription ended. Review it against the original notice before analysis.';
-  };
-}
 
-document.querySelectorAll('.mode-card').forEach(card => {
-  card.addEventListener('click', () => {
-    document.querySelectorAll('.mode-card').forEach(item => {
-      item.classList.remove('active');
-      item.setAttribute('aria-pressed', 'false');
-    });
-    card.classList.add('active');
-    card.setAttribute('aria-pressed', 'true');
-    mode = card.dataset.mode;
-    studentProfile.hidden = mode !== 'student';
-  });
-});
+function checkDeadlineNudges(){if(!('Notification'in window)||Notification.permission!=='granted')return;const today=new Date();today.setHours(0,0,0,0);const upcoming=read('plans',[]).filter(p=>p.deadline_iso).map(p=>({plan:p,days:Math.ceil((new Date(p.deadline_iso+'T00:00:00')-today)/86400000)})).filter(x=>x.days>=0&&x.days<=3);const sent=read('nudges',[]);const fresh=upcoming.filter(x=>!sent.includes(x.plan.id));if(!fresh.length)return;const item=fresh[0];new Notification('ClariClue · Deadline Rescue',{body:`${item.plan.title}: ${item.days===0?'deadline today':item.days+' day(s) left'}. Check the original notice.`});write('nudges',[...sent,...fresh.map(x=>x.plan.id)]);}
 
-input.addEventListener('input', () => {
-  count.textContent = input.value.length.toLocaleString() + ' / 12,000';
-  errorBox.hidden = true;
-});
 
-sampleBtn.addEventListener('click', async () => {
-  const response = await fetch('/api/sample');
-  const data = await response.json();
-  input.value = data.text;
-  input.dispatchEvent(new Event('input'));
-  input.focus();
-  showToast('Fictional scholarship sample loaded');
-});
 
-analyzeBtn.addEventListener('click', analyzeNotice);
-input.addEventListener('keydown', event => {
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') analyzeNotice();
-});
-document.getElementById('aboutBtn').addEventListener('click', () => {
-  document.getElementById('howSection').scrollIntoView({ behavior: 'smooth' });
-});
 
-async function analyzeNotice() {
-  errorBox.hidden = true;
-  results.hidden = true;
-  if (input.value.trim().length < 40) {
-    errorBox.textContent = 'Add more notice text so ClariClue can check details in context.';
-    errorBox.hidden = false;
-    input.focus();
-    return;
-  }
-  analyzeBtn.disabled = true;
-  analyzeBtn.querySelector('span:first-child').textContent = 'Reading the notice...';
-  const profile = {
-    education_level: document.getElementById('profileLevel').value,
-    enrolled: document.getElementById('profileEnrolled').value,
-    marks: document.getElementById('profileMarks').value,
-    family_income: document.getElementById('profileIncome').value
-  };
-  try {
-    const response = await fetch('/api/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        notice: input.value,
-        mode: mode,
-        language: document.getElementById('outputLanguage').value,
-        profile: profile
-      })
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Could not analyze the notice. Try again.');
-    renderResults(data);
-    results.hidden = false;
-    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (error) {
-    errorBox.textContent = error.message || 'Something went wrong. Please try again.';
-    errorBox.hidden = false;
-  } finally {
-    analyzeBtn.disabled = false;
-    analyzeBtn.querySelector('span:first-child').textContent = 'Make it clear';
-  }
-}
-
-function escapeHtml(value) {
-  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  return String(value == null ? '' : value).replace(/[&<>"']/g, char => map[char]);
-}
-
-function renderResults(data) {
-  const facts = Array.isArray(data.facts) ? data.facts : [];
-  const checklist = Array.isArray(data.checklist) ? data.checklist : [];
-  const allSupported = facts.length > 0 && facts.every(fact => fact.supported);
-  const statusText = allSupported ? 'Quotes matched' : 'Review details';
-  const factData = [['Deadline', data.deadline || 'Not stated'], ['For', data.audience || 'Not stated'], ['Contact', data.contact || 'Not stated']];
-  const factCards = factData.map(pair => '<div class="fact-card"><div class="fact-label">' + escapeHtml(pair[0]) + '</div><div class="fact-value">' + escapeHtml(pair[1]) + '</div></div>').join('');
-  const deadlineHtml = renderDeadline(data);
-  const checklistHtml = checklist.map(item => '<label class="check-row"><input type="checkbox" class="task-check"><span>' + escapeHtml(item) + '</span></label>').join('') || '<p class="result-summary">No checklist was extracted. Review the source notice.</p>';
-  const evidenceHtml = facts.map(fact => {
-    const supported = Boolean(fact.supported);
-    const evidence = fact.evidence ? '&ldquo;' + escapeHtml(fact.evidence) + '&rdquo;' : 'No supporting quote provided.';
-    return '<article class="evidence-card"><div class="evidence-head"><span class="evidence-type">' + escapeHtml(fact.kind || 'detail') + '</span><span class="evidence-state ' + (supported ? '' : 'unsupported') + '">' + (supported ? 'Quote found' : 'Needs review') + '</span></div><div class="evidence-statement">' + escapeHtml(fact.statement) + '</div><div class="quote-label">Original evidence</div><div class="evidence-quote ' + (supported ? '' : 'unsupported') + '">' + evidence + '</div></article>';
-  }).join('') || '<p class="result-summary">No source quotes were returned. Treat extracted details as unverified.</p>';
-  const fitHtml = data.mode === 'student' ? renderFit(data.fit) : '';
-  const modeTitle = data.mode === 'student' ? 'SCHOLARBRIDGE · STUDENT MODE' : 'CLARICLUE · GENERAL MODE';
-  const demoBanner = data.demo ? '<div class="demo-banner">Demo mode: this result uses the included fictional sample. Add your Gemini API key to analyze other notices with Gemini.</div>' : '';
-  const cautionBanner = data.caution ? '<div class="demo-banner">' + escapeHtml(data.caution) + '</div>' : '';
-  results.innerHTML = '<div class="result-top"><div><div class="result-kicker">' + modeTitle + '</div><h2 class="result-title">' + escapeHtml(data.title || 'Notice summary') + '</h2><p class="result-summary">' + escapeHtml(data.summary || '') + '</p></div><span class="status-pill ' + (allSupported ? '' : 'review') + '">' + statusText + '</span></div>' + demoBanner + cautionBanner + deadlineHtml + '<div class="result-facts">' + factCards + '</div>' + fitHtml + '<div class="result-columns"><section><h3>Your next-step checklist</h3><div class="checklist">' + checklistHtml + '</div></section><section><h3>Bilingual proof view</h3><p class="section-note">Your explanation follows your language choice. The source quote stays as written.</p><div class="evidence-list">' + evidenceHtml + '</div></section></div><div class="confirm-row"><label class="confirm-label"><input type="checkbox" id="confirmReview"><span>I reviewed the original notice and checked that the quotes support these details.</span></label><button id="confirmButton" class="confirm-button" disabled>Confirm checklist</button></div><div id="confirmedMessage" class="confirmed-message" hidden>Checklist confirmed by you. Keep the original notice for reference.</div>';
-  const confirm = document.getElementById('confirmReview');
-  const confirmButton = document.getElementById('confirmButton');
-  confirm.addEventListener('change', () => {
-    confirmButton.disabled = !confirm.checked;
-    confirmButton.classList.toggle('ready', confirm.checked);
-  });
-  confirmButton.addEventListener('click', () => {
-    confirmButton.hidden = true;
-    document.getElementById('confirmedMessage').hidden = false;
-    showToast('Checklist confirmed. Keep the original notice handy.');
-  });
-  const calendarButton = document.getElementById('calendarButton');
-  if (calendarButton) calendarButton.addEventListener('click', () => downloadCalendar(data));
-}
-
-function renderDeadline(data) {
-  if (!data.deadline_verified || !data.deadline_iso) {
-    return '<div class="deadline-card deadline-review"><div><span class="deadline-label">DEADLINE RESCUE</span><strong>' + escapeHtml(data.deadline || 'No date found') + '</strong><small>Date needs source review before a countdown can be created.</small></div><span class="deadline-icon">◷</span></div>';
-  }
-  const due = new Date(data.deadline_iso + 'T00:00:00');
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Math.round((due - today) / 86400000);
-  let message = days < 0 ? 'This deadline has passed.' : (days === 0 ? 'Deadline is today.' : days + ' days left to prepare.');
-  return '<div class="deadline-card"><div><span class="deadline-label">DEADLINE RESCUE · QUOTE MATCHED</span><strong>' + escapeHtml(data.deadline) + '</strong><small>' + message + ' Check the original notice before acting.</small></div><div class="deadline-action"><span class="days-chip">' + (days < 0 ? 'PAST' : days === 0 ? 'TODAY' : days + ' DAYS') + '</span><button id="calendarButton" class="calendar-button">Add reminder</button></div></div>';
-}
-
-function renderFit(fit) {
-  if (!fit || !Array.isArray(fit.criteria) || fit.criteria.length === 0) {
-    return '<section class="fit-section"><div class="fit-heading"><div><span class="deadline-label">SCHOLARSHIP FIT MAP</span><h3>No structured eligibility criteria found</h3><p class="section-note">Check the notice manually. ClariClue will not guess eligibility rules.</p></div></div></section>';
-  }
-  const labels = { match: 'Matches entered info', not_match: 'Does not match', need_info: 'Need more information', review: 'Needs review' };
-  const rows = fit.criteria.map(item => {
-    const state = item.supported ? (labels[item.status] || labels.review) : labels.review;
-    const cls = item.status === 'match' && item.supported ? 'fit-match' : item.status === 'not_match' && item.supported ? 'fit-no' : 'fit-unknown';
-    return '<div class="fit-row"><div><strong>' + escapeHtml(item.label || 'Requirement') + '</strong><small>' + escapeHtml(item.evidence ? 'Notice: “' + item.evidence + '”' : 'No supporting quote found.') + '</small></div><span class="fit-state ' + cls + '">' + escapeHtml(state) + '</span></div>';
-  }).join('');
-  const missing = fit.criteria.filter(item => item.status === 'need_info').map(item => item.label);
-  const missingHtml = missing.length ? '<div class="missing-info"><strong>Missing info finder</strong><span>Provide or check: ' + missing.map(escapeHtml).join('; ') + '.</span></div>' : '<div class="missing-info"><strong>Missing info finder</strong><span>No required profile fields are missing. Check all requirements against your records and the original notice.</span></div>';
-  const counts = fit.counts || {};
-  const summary = (counts.match || 0) + ' match · ' + (counts.not_match || 0) + ' do not match · ' + (counts.need_info || 0) + ' need info';
-  return '<section class="fit-section"><div class="fit-heading"><div><span class="deadline-label">SCHOLARSHIP FIT MAP</span><h3>Compare your details with the notice</h3><p class="section-note">' + escapeHtml(summary) + '</p></div><span class="fit-disclaimer">Not an eligibility decision</span></div><div class="fit-list">' + rows + '</div>' + missingHtml + '</section>';
-}
-
-function downloadCalendar(data) {
-  const start = data.deadline_iso.replaceAll('-', '');
-  const endDate = new Date(data.deadline_iso + 'T00:00:00');
-  endDate.setDate(endDate.getDate() + 1);
-  const end = endDate.getFullYear().toString() + String(endDate.getMonth() + 1).padStart(2, '0') + String(endDate.getDate()).padStart(2, '0');
-  const title = String(data.title || 'ClariClue deadline').replace(/[\r\n\\,;]/g, ' ');
-  const ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ClariClue//Deadline Rescue//EN\r\nBEGIN:VEVENT\r\nUID:' + Date.now() + '@clariclue\r\nDTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '') + '\r\nDTSTART;VALUE=DATE:' + start + '\r\nDTEND;VALUE=DATE:' + end + '\r\nSUMMARY:' + title + '\r\nDESCRIPTION:Confirm the date with the original notice.\\nClariClue reminder.\r\nBEGIN:VALARM\r\nTRIGGER:-P1D\r\nACTION:DISPLAY\r\nDESCRIPTION:ClariClue deadline is tomorrow. Check the original notice.\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR';
-  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'clariclue-deadline.ics';
-  link.click();
-  URL.revokeObjectURL(url);
-  showToast('Calendar reminder downloaded');
-}
-
-function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
-}
