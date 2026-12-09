@@ -9,6 +9,10 @@
     envVars:
       - key: GEMINI_MODEL
         value: gemini-3.1-flash-lite
+      - key: GEMINI_ANALYSIS_MAX_OUTPUT_TOKENS
+        value: "8192"
+      - key: GEMINI_TRANSCRIPTION_MAX_OUTPUT_TOKENS
+        value: "16384"
       - key: GEMINI_API_KEY
         sync: false
       - key: SECRET_KEY
