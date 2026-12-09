@@ -32,7 +32,7 @@ Voice capture uses the browser's Web Speech API when available and may use the b
 2. Create and activate a virtual environment.
 3. Install application dependencies with `pip install -r requirements.txt`.
 4. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` for live Gemini analysis. Never commit `.env`.
-5. Run `python main.py` and open http://localhost:8080.
+5. Run `python main.py` to start the development server.
 
 ## Quality checks
 
