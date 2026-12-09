@@ -5,15 +5,16 @@
   <title>ClariClue — find the next step</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='3') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='4') }}">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div id="appView" class="app-layout">
     <aside class="sidebar" id="sidebar">
       <a class="brand side-brand" href="#dashboard" aria-label="ClariClue dashboard"><span class="brand-symbol">c.</span><span class="brand-name">Clari<span>Clue</span></span></a>
       <div class="workspace-label">YOUR WORKSPACE</div>
       <nav class="side-nav" aria-label="Main navigation">
-        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span>Overview</button>
+        <button class="nav-item active" data-page="dashboard" aria-current="page"><span class="nav-icon">⌂</span>Overview</button>
         <button class="nav-item" data-page="analyze"><span class="nav-icon">✳</span>Notice lab<span class="nav-new">AI</span></button>
         <button class="nav-item" data-page="opportunities"><span class="nav-icon">◈</span>Opportunity map</button>
         <button class="nav-item" data-page="tasks"><span class="nav-icon">☑</span>My action plan<span id="taskNavCount" class="nav-count" hidden>0</span></button>
@@ -22,7 +23,7 @@
       <div class="side-tip"><div class="tip-icon">✦</div><strong>Clarity tip</strong><p>Check the original notice before sharing personal documents or paying a fee.</p><button data-page="analyze" class="tip-link">Analyze a notice <span>→</span></button></div>
       <button class="profile-menu" id="profileMenu"><span id="avatarInitial" class="avatar">C</span><span class="profile-menu-copy"><strong id="sidebarName">ClariClue user</strong><small id="sidebarEmail">Signed in</small></span><span class="more-dots">•••</span></button>
     </aside>
-    <main class="main-area">
+      <main class="main-area" id="main-content" tabindex="-1">
       <header class="app-topbar"><button id="mobileMenu" class="mobile-menu" aria-label="Open navigation">☰</button><div class="breadcrumbs"><span>ClariClue</span><b>/</b><strong id="crumbTitle">Overview</strong></div><div class="top-actions"><span class="gemini-status"><i></i>{% if gemini_enabled %}Gemini connected{% else %}Demo preview{% endif %}</span><button id="notificationBtn" class="icon-button" title="Enable deadline notifications" aria-label="Enable deadline notifications">♧<i id="notificationDot" hidden></i></button><button id="topAvatar" class="avatar avatar-small" aria-label="Open your profile">C</button></div></header>
       <div class="content-wrap">
         <section class="page active" id="page-dashboard" data-title="Overview">
@@ -71,7 +72,7 @@
     </main>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="{{ url_for('static', filename='app.js', v='3') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v='4') }}"></script>
 </body></html>
 
 

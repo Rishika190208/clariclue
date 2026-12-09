@@ -1,54 +1,56 @@
-﻿# ClariClue
+# ClariClue
 
-**Turn confusing notices into clear next steps.**
+**Turn confusing notices into clear, evidence-backed next steps.**
 
-ClariClue turns dense notices into readable, evidence-backed checklists. The name combines clarity with a clue about what to do next. **ScholarBridge** is the student mode for scholarships, placements, internships, competitions, and education notices; Community mode is for public-service notices.
+ClariClue is a Gemini-powered web app for students and the wider community. It takes messy notices from text, voice transcripts, photos, PDFs, or audio and organizes them into a summary, deadline, eligibility checks, evidence quotes, and a reviewable action checklist.
 
-## Live demo
+- **Live app:** https://clariclue.vercel.app/
+- **Public source repository:** https://github.com/Rishika190208/clariclue
+- **Walkthrough video:** [Narrated landscape demo](demo_samples/ClariClue-Narrated-Walkthrough.mp4)
 
-[Open ClariClue](https://clariclue.vercel.app/)
-## MVP features
+## What it does
 
-- Paste unstructured notices, forwarded messages, or OCR text with broken formatting.
-- Dictate a notice with browser voice-to-text, then review and correct the transcript before analysis.
-- Upload up to 5 photos (PNG, JPG, WEBP), PDFs, or UTF-8 text files (TXT, MD); Gemini transcribes photos/PDFs for structured review.
-- Choose Student / ScholarBridge or General mode. Student Opportunity Fit can compare supported rules for study level, course, graduation year, CGPA, backlogs, marks, and family income.
-- Use the separate source-based demonstration kit in [demo_samples](demo_samples/README.md), which includes public notice text, official PDFs, an image, and spoken audio narrations.
-- Choose Student or Community interests and save an optional student profile in My Profile; preferences stay in this browser.
-- Ask Gemini for a structured summary, deadline, audience, checklist, and evidence quotes.
-- Check every factual quote against the exact notice text on the server. Unsupported or missing quotes are marked for review.
-- Compare student-provided study details with supported opportunity criteria; missing details are called out and no eligibility guarantee is made.
-- Show a deadline countdown and download a calendar reminder only when the date has a matching source quote.
-- Explain in English or Hindi while keeping the original evidence quote visible.
+- Analyze pasted or forwarded text, browser voice transcripts, and up to five PDF, image, text, or audio files.
+- Switch between ScholarBridge student opportunities and community notices.
+- Use Gemini to extract summaries, deadlines, eligibility criteria, contacts, and next steps.
+- Match factual details to exact quotes in the submitted notice. Unsupported quotes and unverified dates are flagged for review.
+- Compare supported eligibility rules with optional student profile details. Results are comparisons, not eligibility decisions.
+- Save action plans and profile preferences in the current browser, track checklist progress, and download a calendar reminder only when its date matches a quote.
+- Browse the opportunity map and follow links to the issuing organization to confirm current terms.
 
-Voice transcription uses the browser's Web Speech API when supported. The app receives the transcript as text; browser speech recognition may use the browser's speech service. Photo/PDF text is extracted by Gemini and factual quotes are checked against that extraction. Review both kinds of transcription against the original before relying on details. Uploads are processed in the request and are not stored by the app. Image/PDF uploads require a Gemini API key; the included text examples also work in demo mode.
+## Safety and privacy
 
-ClariClue now includes a secure sign-in flow, responsive multi-page workspace, opportunity map with official source links, searchable listings, saved action plans, checklist progress, deadline reminders, student matching profile, voice capture, and photo/PDF/text/audio uploads. The separate, source-based demonstration files are in [demo_samples](demo_samples/README.md). It does not decide eligibility, verify that an issuer is legitimate, or replace the original notice.
+The app does not require account creation. Saved profiles, plans, and preferences remain in that browser's local storage. Submitted notices are sent to Gemini for analysis when `GEMINI_API_KEY` is configured; uploads are processed for the request and are not stored by this app. Never put an API key in frontend code or commit it to GitHub.
+
+Quote matching confirms that a quote appears in the submitted text; it does not prove that the quote supports the AI's interpretation or that the issuer is legitimate. Transcribed voice, image, PDF, and audio content can contain recognition errors. Always check the original notice and its official source before sharing documents, paying fees, or acting on a deadline.
+
+Voice capture uses the browser's Web Speech API when available and may use the browser's speech service. The app sends the resulting text for analysis. Uploaded images and PDFs, and audio files, require a Gemini API key. Without a key, the included text samples show a clearly marked preview rather than AI analysis.
 
 ## Run locally
 
-1. Install Python 3.10+.
+1. Install Python 3.10 or newer and Node.js 20 or newer.
 2. Create and activate a virtual environment.
-3. Install dependencies with: pip install -r requirements.txt
-4. Copy .env.example to .env and set GEMINI_API_KEY (optional for demo mode).
-5. Run: python main.py
-6. Open http://localhost:8080 for local development. The public demo is https://clariclue.vercel.app/.
+3. Install application dependencies with `pip install -r requirements.txt`.
+4. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` for live Gemini analysis. Never commit `.env`.
+5. Run `python main.py` and open http://localhost:8080.
 
-The app loads GEMINI_API_KEY and GEMINI_MODEL from a local .env file or the server environment. Notice text is sent to Google Gemini for analysis when a Gemini key is configured; ClariClue does not store analysis inputs on the server; saved action plans and profile preferences stay in the current browser. Never put the API key in browser code or commit it.
+## Quality checks
 
-## Verification design
+Install developer tools and run the automated suite:
 
-Gemini is asked to return an exact supporting quote for each factual detail. The backend normalizes whitespace and letter case, then checks that the quote occurs in the notice text. A matching quote is labeled **Quote found**; a missing or mismatched quote is labeled **Needs review**. This checks that the quote exists, not that it proves the AI's statement, so users review the pairing and confirm details before using the checklist.
+```bash
+pip install -r requirements-dev.txt
+pytest --cov=main --cov-report=term-missing
+ruff check main.py tests
+node --check static/app.js
+```
 
+GitHub Actions runs these checks for pushes and pull requests. Tests cover health and sample routes, quote and deadline verification, invalid request handling, upload validation, and cross-origin protections.
 
+## Deployment
 
+The public demo runs on Vercel. Set `GEMINI_API_KEY` in the Vercel project environment variables, then redeploy when changing environment variables. Pushes to the connected `main` branch trigger a Vercel deployment when Git integration is enabled. The repository also includes a local `Procfile` for compatible Python hosts.
 
+## Project alignment
 
-
-
-## Walkthrough video
-
-[Download the 25-second landscape ClariClue walkthrough](demo_samples/ClariClue-Walkthrough.mp4). This is an illustrative product walkthrough; dashboard metrics are mock demo values.
-
-
-
+This project addresses ?From Chaos to Action? by accepting unstructured, real-world notice inputs, using Gemini to structure them, checking evidence before surfacing dates and actions, and presenting the result in a responsive workspace. The app offers keyboard skip navigation, visible focus styling, touch-friendly controls, reduced-motion support, and browser security headers.

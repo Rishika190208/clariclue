@@ -1,16 +1,34 @@
-﻿import json
+import json
 import os
 import re
 from datetime import date
 from typing import Any
 
+from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
-from dotenv import load_dotenv
 
 load_dotenv()
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024
+
+
+@app.after_request
+def add_security_headers(response):
+    """Apply browser protections to HTML and API responses."""
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), geolocation=(), microphone=(self)")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
+        "form-action 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' data: https://fonts.gstatic.com",
+    )
+    return response
 
 MAX_FILE_BYTES = 8 * 1024 * 1024
 MAX_SOURCE_CHARS = 20000
@@ -253,6 +271,8 @@ def call_gemini(source: str, mode: str, language: str) -> dict:
         config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
     data = json.loads(response.text or "{}")
+    if not isinstance(data, dict):
+        raise TypeError("Gemini returned a response that was not a JSON object")
     defaults = {
         "facts": [], "criteria": [], "checklist": [], "title": "Notice summary", "category": "General notice",
         "summary": "Review the original notice before acting.", "deadline": "Not stated",
@@ -270,12 +290,11 @@ def extract_uploaded_media(files: list[tuple[bytes, str]]) -> str:
     from google.genai import types
 
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    parts = [
+    parts = [(
         "Transcribe readable notice text from each attached PDF or photo, and transcribe speech from each attached audio file. "
         "Preserve wording, dates, amounts, URLs, names, and spelling exactly as visible. "
         "Do not summarize or fill gaps. Separate attachments with a plain-text divider. "
-        "Mark unreadable areas as [unclear]. Keep audio transcripts faithful, including uncertain words marked [unclear]. Return only the transcription."
-    ]
+        "Mark unreadable areas as [unclear]. Keep audio transcripts faithful, including uncertain words marked [unclear]. Return only the transcription.")]
     parts.extend(types.Part.from_bytes(data=contents, mime_type=mime_type) for contents, mime_type in files)
     response = client.models.generate_content(
         model=os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite"),
@@ -392,13 +411,22 @@ def date_in_quote(quote: str):
     }
     match = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", quote)
     if match:
-        return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        try:
+            return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return None
     match = re.search(r"\b(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\b", quote)
     if match and match.group(2).casefold() in months:
-        return date(int(match.group(3)), months[match.group(2).casefold()], int(match.group(1)))
+        try:
+            return date(int(match.group(3)), months[match.group(2).casefold()], int(match.group(1)))
+        except ValueError:
+            return None
     match = re.search(r"\b([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})\b", quote)
     if match and match.group(1).casefold() in months:
-        return date(int(match.group(3)), months[match.group(1).casefold()], int(match.group(2)))
+        try:
+            return date(int(match.group(3)), months[match.group(1).casefold()], int(match.group(2)))
+        except ValueError:
+            return None
     return None
 
 
@@ -425,8 +453,22 @@ def sample():
 def analyze():
     if request.is_json:
         body = request.get_json(silent=True) or {}
+        if not isinstance(body, dict):
+            return jsonify({"error": "Send the notice as a JSON object."}), 400
     else:
         body = request.form
+
+    # Reject cross-site browser submissions to avoid using the server-side Gemini key
+    # as a third-party token relay. Same-origin requests and non-browser clients work.
+    origin = request.headers.get("Origin")
+    if origin:
+        from urllib.parse import urlsplit
+
+        origin_host = urlsplit(origin).netloc.casefold()
+        request_host = request.host.casefold()
+        forwarded_host = request.headers.get("X-Forwarded-Host", "").split(",", 1)[0].strip().casefold()
+        if origin_host not in {request_host, forwarded_host}:
+            return jsonify({"error": "Cross-origin requests are not allowed."}), 403
     source_parts = []
     notice_text = clean_string(body.get("notice"), 12000)
     if notice_text:
@@ -525,5 +567,3 @@ def upload_too_large(_error):
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8080")), debug=False)
-
-
