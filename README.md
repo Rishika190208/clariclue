@@ -4,19 +4,9 @@
 
 ClariClue turns dense notices into readable, evidence-backed checklists. The name combines clarity with a clue about what to do next. **ScholarBridge** is the student mode for scholarships, placements, internships, competitions, and education notices; Community mode is for public-service notices.
 
-## Deploy on Vercel
+## Live demo
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FRishika190208%2Fclariclue&project-name=clariclue)
-
-Import the public GitHub repository, then add these Vercel environment variables before deploying:
-
-- `GEMINI_API_KEY` — your Google AI Studio key (mark as a secret)
-- `SECRET_KEY` — a long random value used to sign login sessions
-- `COOKIE_SECURE` — `true`
-- `CLARICLUE_DB_PATH` — `/tmp/clariclue.sqlite3`
-
-Vercel detects the Flask `app` in `main.py`. The demo SQLite database uses temporary serverless storage; accounts can reset after a cold start. Use a managed database for persistent accounts.
-
+[Open ClariClue](https://clariclue.vercel.app/)
 ## MVP features
 
 - Paste unstructured notices, forwarded messages, or OCR text with broken formatting.
@@ -24,7 +14,7 @@ Vercel detects the Flask `app` in `main.py`. The demo SQLite database uses tempo
 - Upload up to 5 photos (PNG, JPG, WEBP), PDFs, or UTF-8 text files (TXT, MD); Gemini transcribes photos/PDFs for structured review.
 - Choose Student / ScholarBridge or General mode. Student Opportunity Fit can compare supported rules for study level, course, graduation year, CGPA, backlogs, marks, and family income.
 - Use the separate source-based demonstration kit in [demo_samples](demo_samples/README.md), which includes public notice text, official PDFs, an image, and spoken audio narrations.
-- Choose Student or Community interests in the welcome setup; choices stay in the current browser and no account is required.
+- Choose Student or Community interests and save an optional student profile in My Profile; preferences stay in this browser.
 - Ask Gemini for a structured summary, deadline, audience, checklist, and evidence quotes.
 - Check every factual quote against the exact notice text on the server. Unsupported or missing quotes are marked for review.
 - Compare student-provided study details with supported opportunity criteria; missing details are called out and no eligibility guarantee is made.
@@ -42,21 +32,9 @@ ClariClue now includes a secure sign-in flow, responsive multi-page workspace, o
 3. Install dependencies with: pip install -r requirements.txt
 4. Copy .env.example to .env and set GEMINI_API_KEY (optional for demo mode).
 5. Run: python main.py
-6. Open http://localhost:8080.
+6. Open http://localhost:8080 for local development. The public demo is https://clariclue.vercel.app/.
 
 The app loads GEMINI_API_KEY and GEMINI_MODEL from a local .env file or the server environment. Notice text is sent to Google Gemini for analysis when a Gemini key is configured; ClariClue does not store analysis inputs on the server; saved action plans and profile preferences stay in the current browser. Never put the API key in browser code or commit it.
-
-## Deploy to Render
-
-This repository includes a Render Blueprint in render.yaml. Create a new Blueprint in Render and connect this GitHub repository. During setup, enter GEMINI_API_KEY as a secret; do not add it to this repository. The Blueprint uses the Free web-service plan and checks the /healthz endpoint.
-
-Free Render web services sleep after inactivity and wake when a visitor returns. The app is not deleted when it sleeps.
-
-## Deploy to Google Cloud Run
-
-Set up your Google Cloud project and billing, enable Cloud Run and Cloud Build APIs, create a Secret Manager secret named GEMINI_API_KEY, and grant the Cloud Run service identity access to it. Then, from this directory, run:
-
-gcloud run deploy clariclue --source . --region asia-south2 --set-env-vars GEMINI_MODEL=gemini-3.1-flash-lite --set-secrets GEMINI_API_KEY=GEMINI_API_KEY:1 --allow-unauthenticated
 
 ## Verification design
 
@@ -71,4 +49,5 @@ Gemini is asked to return an exact supporting quote for each factual detail. The
 ## Walkthrough video
 
 [Download the 25-second landscape ClariClue walkthrough](demo_samples/ClariClue-Walkthrough.mp4). This is an illustrative product walkthrough; dashboard metrics are mock demo values.
+
 

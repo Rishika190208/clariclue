@@ -16,12 +16,19 @@ from dotenv import load_dotenv
 load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true" if os.environ.get("RENDER") or os.environ.get("K_SERVICE") else "false").lower() == "true", PERMANENT_SESSION_LIFETIME=timedelta(days=14))
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true" if os.environ.get("RENDER") or os.environ.get("K_SERVICE") or os.environ.get("VERCEL") else "false").lower() == "true", PERMANENT_SESSION_LIFETIME=timedelta(days=14))
 app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024
 
 def database_path() -> Path:
     configured = os.environ.get("CLARICLUE_DB_PATH")
-    path = Path(configured) if configured else Path(app.instance_path) / "clariclue.sqlite3"
+    if configured:
+        path = Path(configured)
+    elif os.environ.get("VERCEL"):
+        # Vercel Functions can write only to /tmp; keep account storage available
+        # for the lifetime of a warm function instance.
+        path = Path("/tmp/clariclue.sqlite3")
+    else:
+        path = Path(app.instance_path) / "clariclue.sqlite3"
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
 
