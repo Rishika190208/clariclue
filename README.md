@@ -40,7 +40,7 @@ Install developer tools and run the automated suite:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest --cov=main --cov-report=term-missing
+python -m pytest --cov=main --cov-report=term-missing
 ruff check main.py tests
 node --check static/app.js
 ```
